@@ -1575,7 +1575,13 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
             if ( bps->mib < 3 || BP_VER( bps ) <= 100 ) {
                 break;
             }
+            /* binkp/1.1 multi-batch: start the next batch now. Going on to
+             * select() first would wait for the remote's EOB while the
+             * remote, also qico, waits for ours: both hang until
+             * BP_TIMEOUT. Back at the top of the loop we look for new files
+             * or send our EOB at once. */
             bps->mib = bps->sent_eob = bps->recv_eob = 0;
+            continue;
         }
 
         wd = ( bps->nmsgs || bps->tx_left || ( bps->send_file && txfd && !bps->wait_for_get));
