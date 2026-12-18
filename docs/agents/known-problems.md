@@ -17,7 +17,7 @@ merged.
   long file lists failed after a few KB. Raised to 30 MB on 2026-12-18.
   qico should log allocation failures instead of hanging.
 
-## Fixed, PR open
+## Fixed (in master since 2026-12-18)
 
 - binkp/1.1 multi-batch: both qico sides waited for each other's EOB of the
   next batch until `BP_TIMEOUT` (PR #5).
