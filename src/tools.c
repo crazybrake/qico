@@ -361,19 +361,42 @@ off_t filesize(const char *fname)
 }
 
 
+/*
+ * A busy flag without a pid of ours: zero-sized (BSO style, written by
+ * tossers and other mailers) or unreadable. Nothing tells whether its
+ * owner is still alive, so treat it as stale once it is older than
+ * killoldbsy seconds (0 = never), like binkd's kill-old-bsy.
+ */
+static int stale_flag(const char *pidfn)
+{
+    struct stat sb;
+    int maxage = cfgi( CFG_KILLOLDBSY );
+
+    if ( maxage <= 0 || stat( pidfn, &sb ) || time( NULL ) - sb.st_mtime < maxage ) {
+        return 0;
+    }
+    write_log( "removing stale busy flag %s (%ld s old)", pidfn,
+               (long) ( time( NULL ) - sb.st_mtime ));
+    lunlink( pidfn );
+    return 1;
+}
+
+
 int islocked(const char *pidfn)
 {
     FILE *f;
-    long pid;
+    long pid = 0;
+    int n;
 
     if (( f = fopen( pidfn, "rt" ))) {
-        if ( filesize( pidfn ) == 0 ) {
-            return 1;    /* File exists with zero size */
+        n = fscanf( f, "%ld", &pid );
+        fclose( f );
+
+        if ( n != 1 || pid <= 0 ) {
+            /* Zero-sized or no pid in it */
+            return stale_flag( pidfn ) ? 0 : 1;
         }
 
-        fseeko( f, (off_t) 0, SEEK_SET );
-        fscanf( f, "%ld", &pid );
-        fclose( f );
         if ( kill( (pid_t) pid, 0) && ( errno == ESRCH )) {
             lunlink( pidfn );
         } else {

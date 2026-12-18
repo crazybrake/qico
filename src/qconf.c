@@ -58,6 +58,7 @@ cfgstr_t configtab[CFG_NNN+1]={
 	{"jrxwin",C_INT,0,NULL,"0"},
 	{"jtxwin",C_INT,0,NULL,"0"},
 	{"killbadpkt",C_YESNO,0,NULL,"no"},
+	{"killoldbsy",C_INT,0,NULL,"43200"},
 	{"localcp",C_PATH,0,NULL,"none"},
 	{"lockdir",C_PATH,0,NULL,"/tmp"},
 	{"log",C_PATH,1,NULL,NULL},
