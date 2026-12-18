@@ -220,7 +220,7 @@ int xrecv(int sock, char *buf, size_t len, int wait)
         if ( rc >= len ) {
             rc = len - 2;
         }
-        memcpy( buf, buf + 2, rc );
+        memmove( buf, buf + 2, rc );
         return rc;
     }
     return 0;
