@@ -732,6 +732,26 @@ static int binkp_hsdone(BPS *bp)
 
 
 /*
+ * The whole file is here: close it and confirm with M_GOT.
+ */
+static void rx_done(BPS *bp)
+{
+    char tmp[512];
+
+    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, bp->rmtime );
+    bp->recv_file = 0;
+    if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
+        msgs( BPM_SKIP, tmp );
+        sline( "Binkp: file close error" );
+        write_log( "can't close %s, suspended", recvf.fname );
+    } else {
+        msgs( BPM_GOT, tmp );
+    }
+    qpfrecv();
+}
+
+
+/*
  * Process M_FILE command
  */
 static int M_file(BPS *bp, byte *arg)
@@ -769,6 +789,10 @@ static int M_file(BPS *bp, byte *arg)
             && bp->rmtime == ftime && recvf.ftot == fsize && recvf.soff == foffs ) {
         bp->recv_file = 1;
         bp->rxpos = foffs;
+        if ( bp->rxpos == recvf.ftot ) {
+            /* Nothing left to receive: no data block will come */
+            rx_done( bp );
+        }
         return 1;
     }
 
@@ -806,6 +830,10 @@ static int M_file(BPS *bp, byte *arg)
             }
             bp->recv_file = 1;
             bp->rxpos = 0;
+            if ( recvf.ftot == 0 ) {
+                /* Zero-length file: no data block will come */
+                rx_done( bp );
+            }
             break;
         }
 
@@ -1282,15 +1310,7 @@ static int store_data(BPS *bp)
             rxclose( &rxfd, FOP_SUSPEND );
             msgs( BPM_SKIP, tmp );
         } else if ( bp->rxpos == (int) recvf.ftot) {
-            bp->recv_file = 0;
-            if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
-                msgs( BPM_SKIP, tmp );
-                sline( "Binkp: file close error" );
-                write_log( "can't close %s, suspended", recvf.fname );
-            } else {
-                msgs( BPM_GOT, tmp );
-            }
-            qpfrecv();
+            rx_done( bp );
         }
     }
 
@@ -1575,7 +1595,13 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
             if ( bps->mib < 3 || BP_VER( bps ) <= 100 ) {
                 break;
             }
+            /* binkp/1.1 multi-batch: start the next batch now. Going on to
+             * select() first would wait for the remote's EOB while the
+             * remote, also qico, waits for ours: both hang until
+             * BP_TIMEOUT. Back at the top of the loop we look for new files
+             * or send our EOB at once. */
             bps->mib = bps->sent_eob = bps->recv_eob = 0;
+            continue;
         }
 
         wd = ( bps->nmsgs || bps->tx_left || ( bps->send_file && txfd && !bps->wait_for_get));
