@@ -973,8 +973,11 @@ nlkil:
                                 lins->emsi=NULL;
                                 lins->emsilen=0;
                                 lins->next=NULL;
+                                /* Append after the last line that survived the
+                                 * cleanup above (lt). lnt, the tail found
+                                 * before it, may have been freed there. */
                                 if(ln) {
-                                    lnt->next=lins;
+                                    lt->next=lins;
                                 } else {
                                     ln=lins;
                                 }
