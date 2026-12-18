@@ -47,6 +47,7 @@ cfgstr_t configtab[CFG_NNN+1]={
 	{"holdout",C_YESNO,0,NULL,"no"},
 	{"hrxwin",C_INT,0,NULL,"0"},
 	{"hstimeout",C_INT,0,NULL,"60"},
+	{"bptimeout",C_INT,0,NULL,"300"},
 	{"htxwin",C_INT,0,NULL,"0"},
 	{"hydracrc16",C_YESNO,0,NULL,"no"},
 	{"hydrahdx",C_YESNO,0,NULL,"no"},
