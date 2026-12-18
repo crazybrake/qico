@@ -1,23 +1,28 @@
 # Build, CI and versions
 
-Debian packages (`qico-common`, `qico`, `qico-qcc`; `qico` and `qico-qcc`
-conflict, install one of them):
+Debian packages: `qico-common`, `qico` and `qico-qcc`. `qico` and
+`qico-qcc` conflict; install one (`qico-qcc` adds the `qcc` UI).
 
 ```sh
 autoreconf -fi
 dpkg-buildpackage -us -uc -b
 ```
 
-CI (`.github/workflows/debian.yml`) builds them for Debian 13 (amd64 and
-i386) on every push and PR. The package version is computed by
-`debian/ci-version`:
+CI: `.github/workflows/debian.yml` builds them in `debian:trixie` (amd64)
+on every push and PR and uploads them as artifacts. A tag `vX.Y.Z` also
+creates a GitHub release with the `.deb` files.
 
-- a tag `vX.Y.Z` builds `X.Y.Z-1`; `AC_INIT` in `configure.ac` must say
-  `X.Y.Z` (CI fails otherwise);
-- other commits build `X.Y.Z~gitN.SHA-1`, where `X.Y.Z` is the `AC_INIT`
-  version and `N` the number of commits since the last tag. This sorts
-  before the release `X.Y.Z-1`.
+Version (`debian/ci-version`, written into `debian/changelog` by CI):
 
-To release: raise `AC_INIT` (third number for fixes, second for features)
-in a PR, merge, then tag `vX.Y.Z` on master. CI attaches the `.deb` files
-to a GitHub release for the tag.
+| Commit | AC_INIT | Package version |
+|---|---|---|
+| tagged `vX.Y.Z` | `X.Y.Z` (else CI fails) | `X.Y.Z-1` |
+| after tag `vX.Y.Z` | still `X.Y.Z` | `X.Y.Z+gitN.SHA-1` |
+| after tag | raised to `X.Y.W` | `X.Y.W~gitN.SHA-1` |
+
+`N` is the number of commits since the last tag. `+` sorts after the
+release, `~` before the next one, so apt always upgrades correctly.
+
+Release: raise `AC_INIT` in `configure.ac` in a PR (third number for fixes,
+second for features), merge, tag `vX.Y.Z` on master, push the tag. Tag
+`v0.59.1` marks the upstream base of the fork.
