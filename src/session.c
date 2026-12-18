@@ -57,6 +57,7 @@
 
 #include "headers.h"
 #include <fnmatch.h>
+#include <limits.h>
 #include "ls_zmodem.h"
 #include "hydra.h"
 #include "janus.h"
@@ -82,6 +83,17 @@ void addflist(flist_t **fl, char *loc, char *rem, char kill, off_t off, FILE *lo
 
     DEBUG(('S',2,"Add file: '%s', sendas: '%s', kill: '%c', fromLO: %s, offset: %ld, type: %ld",
            loc, rem ? rem : "(null)", kill, lo ? "yes" : "no", (long) off, (long) type));
+
+    if ( type != IS_FLO && loc ) {
+        struct stat sb;
+
+        /* sizes and offsets are int all through qico (and its IPC) */
+        if ( !stat( loc, &sb ) && sb.st_size > INT_MAX ) {
+            write_log( "can't send %s: %lld bytes, more than qico can handle; left in outbound",
+                loc, (long long) sb.st_size );
+            return;
+        }
+    }
 
     if ( !bink && MAILHOURS	&& type != IS_PKT && type != IS_FLO ) {
         return;

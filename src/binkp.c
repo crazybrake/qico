@@ -60,6 +60,7 @@
  */
 
 #include "headers.h"
+#include <limits.h>
 #ifdef WITH_BINKP
 
 #ifdef HAVE_SYS_SOCKET_H
@@ -783,6 +784,14 @@ static int M_file(BPS *bp, byte *arg)
         }
         bp->rc = ( bp->to ? S_REDIAL | S_ADDTRY : S_BUSY );
         return 0;
+    }
+
+    if ( fsize < 0 || fsize > INT_MAX || foffs > INT_MAX ) {
+        /* sizes and offsets are int all through qico (and its IPC) */
+        write_log( "Binkp: \"%s\": %ld bytes, more than qico can handle, skipped",
+            fname, fsize );
+        msgs( BPM_SKIP, "%s %ld %lu", fname, fsize, (unsigned long) ftime );
+        return 1;
     }
 
     if ( bp->rfname && !strncasecmp( fname, bp->rfname, MAX_PATH )

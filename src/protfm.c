@@ -51,6 +51,7 @@
  */
 
 #include "headers.h"
+#include <limits.h>
 
 #ifdef HAVE_UTIME_H
 #include <utime.h>
@@ -362,6 +363,12 @@ FILE *txopen(char *tosend, char *sendas)
         return NULL;
     }
     if(whattype(sendas)==IS_PKT&&sb.st_size==60) {
+        return NULL;
+    }
+    if(sb.st_size>INT_MAX) {
+        /* sizes and offsets are int all through qico (and its IPC) */
+        write_log("can't send %s: %lld bytes, more than qico can handle",
+            tosend, (long long) sb.st_size);
         return NULL;
     }
     xfree(sendf.fname);
