@@ -1,10 +1,12 @@
 #!/bin/sh
 # Print the Debian version for a CI build of this tree.
 #   tag vX.Y.Z on HEAD  -> X.Y.Z-1   (X.Y.Z must equal AC_INIT)
-#   any other commit    -> X.Y.Z~gitN.SHA-1
+#   other commits, AC_INIT already raised past the last tag
+#                       -> X.Y.Z~gitN.SHA-1  (sorts before release X.Y.Z)
+#   other commits, AC_INIT still equal to the last tag
+#                       -> X.Y.Z+gitN.SHA-1  (sorts after release X.Y.Z)
 # X.Y.Z is the version in AC_INIT of configure.ac, N the number of
-# commits since the last v* tag (or since the start), SHA the short hash.
-# A ~ version sorts before the release, so apt upgrades to X.Y.Z-1.
+# commits since the last v* tag, SHA the short hash.
 set -eu
 cd "$(dirname "$0")/.."
 ver=$(sed -n 's/^AC_INIT(\[qico\],\[\([^]]*\)\].*/\1/p' configure.ac)
@@ -17,9 +19,11 @@ if [ -n "$tag" ]; then
   echo "$ver-1"
   exit 0
 fi
+sep='~'
 if last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null); then
   n=$(git rev-list --count "$last"..HEAD)
+  [ "${last#v}" = "$ver" ] && sep='+'
 else
   n=$(git rev-list --count HEAD)
 fi
-echo "$ver~git$n.$(git rev-parse --short=7 HEAD)-1"
+echo "$ver$sep"git"$n.$(git rev-parse --short=7 HEAD)-1"
