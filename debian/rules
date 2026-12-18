@@ -3,27 +3,23 @@
 configure-options := --prefix=/usr --sysconfdir=/etc/qico --disable-notify --enable-hydra8k
 
 TMPDIR := $(CURDIR)/debian/tmp
+BUILDDIR := $(CURDIR)/debian/build
 
 build: build-stamp-qico build-stamp-qico-qcc
 
 build-stamp-qico:
 	dh_testdir
-	[ -d $(TMPDIR)/qico ] || mkdir -p $(TMPDIR)/qico
-	./configure $(configure-options) --disable-qcc
-	$(MAKE)
-	cp src/qico $(TMPDIR)/qico
-	cp src/qctl $(TMPDIR)/qico
+	mkdir -p $(BUILDDIR)/qico
+	cd $(BUILDDIR)/qico && ../../../configure $(configure-options) --disable-qcc
+	$(MAKE) -C $(BUILDDIR)/qico
 
 	touch build-stamp-qico
 
 build-stamp-qico-qcc:
 	dh_testdir
-	[ -d $(TMPDIR)/qico-qcc ] || mkdir $(TMPDIR)/qico-qcc
-	./configure $(configure-options)
-	$(MAKE)
-	cp src/qico $(TMPDIR)/qico-qcc
-	cp src/qctl $(TMPDIR)/qico-qcc
-	cp src/qcc $(TMPDIR)/qico-qcc
+	mkdir -p $(BUILDDIR)/qico-qcc
+	cd $(BUILDDIR)/qico-qcc && ../../../configure $(configure-options)
+	$(MAKE) -C $(BUILDDIR)/qico-qcc
 
 	touch build-stamp-qico-qcc
 
@@ -31,15 +27,16 @@ clean:
 	dh_testdir
 	dh_testroot
 	rm -f build-stamp-qico build-stamp-qico-qcc
-	rm -rf $(TMPDIR)
+	rm -rf $(TMPDIR) $(BUILDDIR)
 	[ ! -f Makefile ] || $(MAKE) distclean
 	dh_clean
 
 binary-indep:
 	dh_testdir
 	dh_testroot
+	dh_prep -i
 	dh_installdirs -i 
-	dh_installinit --init-script=qico
+	dh_installinit -pqico-common --init-script=qico
 	dh_installdocs -i
 	dh_installchangelogs -i
 	dh_install -i
@@ -53,6 +50,7 @@ binary-indep:
 binary-arch: build
 	dh_testdir
 	dh_testroot
+	dh_prep -a
 	dh_installdirs -a
 	dh_install -a
 	dh_installman -pqico man/qctl.8 man/qico.8
@@ -68,5 +66,7 @@ binary-arch: build
 	dh_md5sums -a
 	dh_builddeb -a 
 
-binary:  binary-indep binary-arch
+binary: build
+	$(MAKE) -f debian/rules binary-indep
+	$(MAKE) -f debian/rules binary-arch
 .PHONY: binary binary-indep binary-arch clean build

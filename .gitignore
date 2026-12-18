@@ -17,3 +17,5 @@ missing
 depcomp
 qico*.tar.*
 new
+f87-passwd
+state/
