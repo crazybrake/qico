@@ -1068,8 +1068,8 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
 
     write_log( "total: %d:%02d:%02d online, %lu%c sent, %lu%c received",
                sest/3600, sest % 3600 / 60, sest % 60,
-               (long) SIZES((long) ( sendf.toff - sendf.soff )), SIZEC( sendf.toff - sendf.soff ),
-               (long) SIZES((long) ( recvf.toff - recvf.soff )), SIZEC( recvf.toff - recvf.soff ));
+               (long) SIZES((long) ( sendf.toff - sendf.stot )), SIZEC( sendf.toff - sendf.stot ),
+               (long) SIZES((long) ( recvf.toff - recvf.stot )), SIZEC( recvf.toff - recvf.stot ));
 
     remote_id = xstrdup( rnode->addrs ? ftnaddrtoa( &rnode->addrs->addr )
                          : ( calladdr ? ftnaddrtoa( calladdr ): "unknown" ));
@@ -1116,7 +1116,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
         execnowait(ccs, remote_id, in_out_s, ok_fail ? "1" : "0" );
     }
 
-    if ( cfgs( CFG_AFTERMAIL ) && ( recvf.toff - recvf.soff != 0 || runtoss )) {
+    if ( cfgs( CFG_AFTERMAIL ) && ( recvf.toff - recvf.stot != 0 || runtoss )) {
         write_log("starting %s %s %c %d", ccs,
                   remote_id, in_out, ok_fail );
         execnowait( ccs, remote_id, in_out_s, ok_fail ? "1" : "0" );
