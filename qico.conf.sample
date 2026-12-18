@@ -642,6 +642,12 @@ realmincps	yes
 # Kill partially received *.pkt's.
 ;killbadpkt	yes
 
+# Busy flags (.bsy, .csy) without a pid (zero-sized, as tossers and
+# other BSO software write them) older than this many seconds are
+# removed as stale. 0 keeps them forever (old behaviour). Like binkd's
+# kill-old-bsy.
+;killoldbsy	43200
+
 # Remove empty longfileboxes.
 ;rmboxes	no
 

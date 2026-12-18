@@ -58,6 +58,7 @@ inbound,C_PATH,1,NULL
 jrxwin,C_INT,0,"0"
 jtxwin,C_INT,0,"0"
 killbadpkt,C_YESNO,0,"no"
+killoldbsy,C_INT,0,"43200"
 localcp,C_PATH,0,"none"
 lockdir,C_PATH,0,"/tmp"
 log,C_PATH,1,NULL

@@ -869,7 +869,7 @@ static int inputstr(char *str, char *name, int mode)
                             cp--;
                         }
                     } else {
-                        strncpy(str+sp,str+sp+1,sl-sp);
+                        memmove(str+sp,str+sp+1,sl-sp);
                         if(cp) {
                             cp--;
                         }
@@ -893,7 +893,7 @@ static int inputstr(char *str, char *name, int mode)
                 if(sp<sl) {
                     sl--;
                     if(sl) {
-                        strncpy(str+sp,str+sp+1,sl-sp);
+                        memmove(str+sp,str+sp+1,sl-sp);
                     }
                     fr=1;
                 } else {
