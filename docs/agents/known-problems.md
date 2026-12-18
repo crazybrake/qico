@@ -5,12 +5,10 @@ merged.
 
 ## Open
 
-- Files of 2 GiB and more: sizes and offsets go through `long` and `(int)`
-  casts in `src/binkp.c` (`store_data()`, `file_parse()`), and `%lu` of
-  `long` in M_FILE/M_GET/M_GOT. Breaks on i386 and on `int`.
-- f87 ran inbound qico under `softlimit -m 3000000` (3 MB): sessions with
-  long file lists failed after a few KB. Raised to 30 MB on 2026-12-18.
-  qico should log allocation failures instead of hanging.
+- Files of 2 GiB and more are refused (PR #18: not sent, kept in the
+  outbound; M_SKIP on receive). Sending them needs 64-bit sizes and offsets
+  in `sendf`/`recvf` (`src/qcconst.h`), every protocol and the qcc IPC
+  (`FETCH32`).
 
 ## Fixed (in master since 2026-12-18)
 
@@ -28,3 +26,8 @@ merged.
   port open to the world: `serveraddr` (PR #16).
 - "4095M received" in `total:` lines after a resumed file: the line used
   `toff - soff` (start of the last file) instead of `toff - stot`.
+- Allocation failures: `xmalloc()`, `xcalloc()` and `xrealloc()` log "could
+  not allocate" and abort; the message printed `size_t` with `%d`. On f87
+  the inbound qico ran under `softlimit -m 3000000` (3 MB), too little for
+  sessions with long file lists and even for the log line; the node now
+  uses 30 MB.

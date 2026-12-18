@@ -78,7 +78,7 @@ void *_xmalloc(size_t size)
         return p;
     }
 
-    write_log( "!!! xmalloc(): could not allocate %d bytes of memory", size );
+    write_log( "!!! xmalloc(): could not allocate %zu bytes of memory", size );
     abort();
 }
 
@@ -91,7 +91,7 @@ void *_xcalloc(size_t number, size_t size)
         return p;
     }
 
-    write_log( "!!! xcalloc(): could not allocate %dx%d bytes of memory", number, size );
+    write_log( "!!! xcalloc(): could not allocate %zux%zu bytes of memory", number, size );
     abort();
 }
 
@@ -110,7 +110,7 @@ void *xrealloc(void *ptr, size_t size)
         return p;
     }
 
-    write_log( "!!! xrealloc(): could not allocate %d bytes of memory", size );
+    write_log( "!!! xrealloc(): could not allocate %zu bytes of memory", size );
     abort();
 }
 
