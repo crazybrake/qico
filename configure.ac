@@ -1,6 +1,6 @@
 dnl Process this file with autoconf to produce a configure script.
 AC_INIT([qico],[0.59.1],[jame at rocasa dot us])
-AC_PREREQ(2.53)
+AC_PREREQ([2.71])
 AC_CONFIG_SRCDIR([src/main.c])
 AM_INIT_AUTOMAKE([qico],[0.59.1])
 AM_CONFIG_HEADER([config.h])
@@ -16,9 +16,30 @@ AC_PROG_MAKE_SET
 AC_PROG_GCC_TRADITIONAL
 
 dnl Checks for header files.
-AC_HEADER_STDC
+m4_warn([obsolete],
+[The preprocessor macro `STDC_HEADERS' is obsolete.
+  Except in unusual embedded environments, you can safely include all
+  ISO C90 headers unconditionally.])dnl
+# Autoupdate added the next two lines to ensure that your configure
+# script's behavior did not change.  They are probably safe to remove.
+AC_CHECK_INCLUDES_DEFAULT
+AC_PROG_EGREP
+
 AC_HEADER_DIRENT
-AC_HEADER_TIME
+m4_warn([obsolete],
+[Update your code to rely only on HAVE_SYS_TIME_H,
+then remove this warning and the obsolete code below it.
+All current systems provide time.h; it need not be checked for.
+Not all systems provide sys/time.h, but those that do, all allow
+you to include it and time.h simultaneously.])dnl
+AC_CHECK_HEADERS_ONCE([sys/time.h])
+# Obsolete code to be removed.
+if test $ac_cv_header_sys_time_h = yes; then
+  AC_DEFINE([TIME_WITH_SYS_TIME],[1],[Define to 1 if you can safely include both <sys/time.h>
+	     and <time.h>.  This macro is obsolete.])
+fi
+# End of obsolete code.
+
 AC_HEADER_SYS_WAIT
 AC_HEADER_TIOCGWINSZ
 AC_CHECK_HEADERS([arpa/inet.h errno.h fcntl.h libgen.h libutil.h locale.h malloc.h])
@@ -67,8 +88,33 @@ AC_C_CONST
 AC_TYPE_OFF_T
 AC_TYPE_PID_T
 AC_TYPE_SIZE_T
-AC_TYPE_SIGNAL
-AC_HEADER_TIME
+m4_warn([obsolete],
+[your code may safely assume C89 semantics that RETSIGTYPE is void.
+Remove this warning and the `AC_CACHE_CHECK' when you adjust the code.])dnl
+AC_CACHE_CHECK([return type of signal handlers],[ac_cv_type_signal],[AC_COMPILE_IFELSE(
+[AC_LANG_PROGRAM([#include <sys/types.h>
+#include <signal.h>
+],
+		 [return *(signal (0, 0)) (0) == 1;])],
+		   [ac_cv_type_signal=int],
+		   [ac_cv_type_signal=void])])
+AC_DEFINE_UNQUOTED([RETSIGTYPE],[$ac_cv_type_signal],[Define as the return type of signal handlers
+		    (`int' or `void').])
+
+m4_warn([obsolete],
+[Update your code to rely only on HAVE_SYS_TIME_H,
+then remove this warning and the obsolete code below it.
+All current systems provide time.h; it need not be checked for.
+Not all systems provide sys/time.h, but those that do, all allow
+you to include it and time.h simultaneously.])dnl
+AC_CHECK_HEADERS_ONCE([sys/time.h])
+# Obsolete code to be removed.
+if test $ac_cv_header_sys_time_h = yes; then
+  AC_DEFINE([TIME_WITH_SYS_TIME],[1],[Define to 1 if you can safely include both <sys/time.h>
+	     and <time.h>.  This macro is obsolete.])
+fi
+# End of obsolete code.
+
 AC_STRUCT_TM
 AC_CHECK_SIZEOF([char],[1])
 AC_CHECK_SIZEOF([short],[2])
@@ -143,7 +189,7 @@ AC_CHECK_LIB(md,[MD5Init])
 
 dnl Signal handling
 AC_MSG_CHECKING(for reliable signals)
-AC_TRY_RUN([
+AC_RUN_IFELSE([AC_LANG_SOURCE([[
 #include <sys/types.h>
 #include <signal.h>
 
@@ -173,17 +219,14 @@ main()
 		exit( 1 );
 	exit( 0 );
 }
-], AC_MSG_RESULT(yes),
-AC_DEFINE(SYS5SIGNALS,1,[Non-reliable signals]) AC_MSG_RESULT(no),
-AC_DEFINE(SYS5SIGNALS,1,[Non-reliable signals]) AC_MSG_RESULT(cross-compiling. No assumptions made)
-)
+]])],[AC_MSG_RESULT(yes)],[AC_DEFINE(SYS5SIGNALS,1,Non-reliable signals) AC_MSG_RESULT(no)],[AC_DEFINE(SYS5SIGNALS,1,Non-reliable signals) AC_MSG_RESULT(cross-compiling. No assumptions made)
+])
 
 
 AC_MSG_CHECKING([whether to enable maintainer-specific portions of Makefiles])
 dnl maintainer-mode is disabled by default
 AC_ARG_ENABLE(maintainer-mode,
-	AC_HELP_STRING([--enable-maintainer-mode],
-		[enable make rules and dependencies not useful (and sometimes confusing) to the casual installer]),
+	AS_HELP_STRING([--enable-maintainer-mode],[enable make rules and dependencies not useful (and sometimes confusing) to the casual installer]),
 	USE_MAINTAINER_MODE=$enableval,
 	USE_MAINTAINER_MODE=no)
 AC_MSG_RESULT([$USE_MAINTAINER_MODE])
@@ -191,7 +234,7 @@ AC_MSG_RESULT([$USE_MAINTAINER_MODE])
 
 dnl Enable optional modules
 AC_ARG_ENABLE(dlmalloc,
-	AC_HELP_STRING([--enable-dlmalloc],[Compile & use the malloc package by Doug Lea]),
+	AS_HELP_STRING([--enable-dlmalloc],[Compile & use the malloc package by Doug Lea]),
 [
  case "$enableval" in
  'yes')
@@ -284,8 +327,7 @@ AC_CHECK_HEADER([sys/syslog.h],
 dnl Checking for config path
 AC_MSG_CHECKING([for config path])
 AC_ARG_WITH([config],
-	AC_HELP_STRING([--with-config=config],
-		[specifies config filename (default is ${sysconfdir}/qico.conf)]),
+	AS_HELP_STRING([--with-config=config],[specifies config filename (default is ${sysconfdir}/qico.conf)]),
 	with_config=$withval,
 	with_config=NONE)
 
@@ -308,7 +350,7 @@ AC_MSG_RESULT($with_config)
 dnl TCP Speed
 AC_MSG_CHECKING([for TCP connection speed])
 AC_ARG_WITH([tcp-speed],
-	AC_HELP_STRING([--with-tcp-speed],[specifies TCP connection speed (default is 115200)]),
+	AS_HELP_STRING([--with-tcp-speed],[specifies TCP connection speed (default is 115200)]),
 	with_tcp_speed=$withval,
 	with_tcp_speed=115200)
 AC_DEFINE_UNQUOTED(TCP_SPEED,$with_tcp_speed,[Speed for TCP connections in bps])
@@ -324,7 +366,7 @@ fi
 dnl Default Speed
 AC_MSG_CHECKING([for default port locking speed])
 AC_ARG_WITH([default-speed],
-	AC_HELP_STRING([--with-default-speed],[specifies default port locking speed (default is 9600)]),
+	AS_HELP_STRING([--with-default-speed],[specifies default port locking speed (default is 9600)]),
 	with_default_speed=$withval,
 	with_default_speed=9600)
 AC_DEFINE_UNQUOTED(DEFAULT_SPEED,$with_default_speed,[Default speed for modem connections])
@@ -340,7 +382,7 @@ fi
 dnl Shell
 AC_MSG_CHECKING([for shell])
 AC_ARG_WITH([shell],
-	AC_HELP_STRING([--with-shell],[specifies shell (default is /bin/sh)]),
+	AS_HELP_STRING([--with-shell],[specifies shell (default is /bin/sh)]),
 	with_shell=$withval,
 	with_shell=/bin/sh)
 AC_DEFINE_UNQUOTED(SHELL,"$with_shell",[Path to system shell])
@@ -357,7 +399,7 @@ fi
 dnl Lock creation style
 AC_MSG_CHECKING([for lock creation style])
 AC_ARG_WITH([lock-style],
-	AC_HELP_STRING([--with-lock-style],[select lock creation style (open or link)]),
+	AS_HELP_STRING([--with-lock-style],[select lock creation style (open or link)]),
 	with_lock_style=$withval,
 	with_lock_style=LINK)
 
@@ -378,7 +420,7 @@ esac
 
 dnl qcc support
 AC_ARG_ENABLE(qcc,
-	AC_HELP_STRING([--disable-qcc],[disable building of qcc]),
+	AS_HELP_STRING([--disable-qcc],[disable building of qcc]),
 	enable_qcc=$enableval,
 	enable_qcc=yes)
 
@@ -412,7 +454,7 @@ fi
 dnl Compile in debug messages
 AC_MSG_CHECKING([for debug logging])
 AC_ARG_ENABLE(debug,
-	AC_HELP_STRING([--disable-debug],[disable adding debug messages]),
+	AS_HELP_STRING([--disable-debug],[disable adding debug messages]),
 	enable_debug=$enableval,
 	enable_debug=yes)
 
@@ -427,12 +469,12 @@ fi
 dnl Check for DNOTIFY
 AC_MSG_CHECKING([for DNOTIFY (for ASO auto-rescan)])
 AC_ARG_ENABLE(notify,
-	AC_HELP_STRING([--disable-notify],[disable use DNOTIFY for ASO auto-rescan]),
+	AS_HELP_STRING([--disable-notify],[disable use DNOTIFY for ASO auto-rescan]),
 	enable_notify=$enableval,
 	enable_notify=yes)
 
 if test "${enable_notify}x" != "nox"; then
-	AC_TRY_RUN([
+	AC_RUN_IFELSE([AC_LANG_SOURCE([[
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <unistd.h>
@@ -478,10 +520,7 @@ bad:
 	close( fd );
 	rmdir("ac_xtst");
 	return rc;
-}],
-AC_MSG_RESULT(yes) AC_DEFINE(HAVE_DNOTIFY,1,[Allow use DNOTIFY for ASO auto-recan]),
-AC_MSG_RESULT(no),
-AC_MSG_RESULT(no))
+}]])],[AC_MSG_RESULT(yes) AC_DEFINE(HAVE_DNOTIFY,1,Allow use DNOTIFY for ASO auto-recan)],[AC_MSG_RESULT(no)],[AC_MSG_RESULT(no)])
 
 else
 
@@ -493,7 +532,7 @@ fi
 dnl HYDRA4/8/16K support (disabled by default)
 AC_MSG_CHECKING([for Hydra4k/8k/16k support])
 AC_ARG_ENABLE([hydra8k],
-	AC_HELP_STRING([--enable-hydra8k],[enable Hydra4k/8k/16k protocols support]),
+	AS_HELP_STRING([--enable-hydra8k],[enable Hydra4k/8k/16k protocols support]),
 	enable_hydra8k=$enableval,
 	enable_hydra8k=no)
 
@@ -506,7 +545,7 @@ AC_MSG_RESULT($enable_hydra8k)
 dnl Check for Binkp protocol support
 AC_MSG_CHECKING([for BinkP protocol support])
 AC_ARG_ENABLE(binkp,
-	AC_HELP_STRING([--disable-binkp],[disable BinkP protocol support]),
+	AS_HELP_STRING([--disable-binkp],[disable BinkP protocol support]),
 	want_binkp=$enableval,
 	want_binkp=yes)
 
@@ -520,7 +559,7 @@ AC_MSG_RESULT($want_binkp)
 dnl Check for perl support
 AC_MSG_CHECKING(for perl support)
 AC_ARG_ENABLE(perl,
-	AC_HELP_STRING([--enable-perl],[Enable perl hooks support]),
+	AS_HELP_STRING([--enable-perl],[Enable perl hooks support]),
 	enable_perl=$enableval,
 	enable_perl=no)
 
@@ -556,16 +595,15 @@ if test "${enable_perl}x" != "nox"; then
 		    OLD_CFLAGS=$CFLAGS
 		    LIBS="$LIBS $PERLLDFLAGS"
 		    CFLAGS="$CFLAGS $PERLCFLAGS"
-		    AC_TRY_RUN([
+		    AC_RUN_IFELSE([AC_LANG_SOURCE([[
 #include <EXTERN.h>
 #include <perl.h>
 #include <XSUB.h>
 int main(int argc, char** argv, char** env) {
 return perl_alloc() ? 0 : 1;
-}],
-		    AC_DEFINE(WITH_PERL,1,[Support for perl hooks])
+}]])],[AC_DEFINE(WITH_PERL,1,Support for perl hooks)
 		    PERL_O='perl.$(OBJEXT)'
-		    AC_MSG_RESULT(yes),AC_MSG_RESULT(no),AC_MSG_RESULT(no))
+		    AC_MSG_RESULT(yes)],[AC_MSG_RESULT(no)],[AC_MSG_RESULT(no)])
 		    CFLAGS=$OLD_CFLAGS; LIBS=$OLD_LIBS
 		    ;;
 	esac
@@ -588,7 +626,7 @@ CONFIG=$with_config
 dnl Check for __attribute__((__packed__))
 AC_CACHE_CHECK([for __attribute__((__packed__))],
 ac_cv_attr_packed,
-[AC_TRY_RUN([
+[AC_RUN_IFELSE([AC_LANG_SOURCE([[
 typedef struct {
 	short	a;
 	int	b;
@@ -598,10 +636,7 @@ int main(int argc, char **argv)
 {
 	return (sizeof( tst_t ) != (sizeof( short ) + sizeof( int )));
 }
-],
-[ac_cv_attr_packed=yes],
-[ac_cv_attr_packed=no],
-[ac_cv_attr_packed=no])]
+]])],[ac_cv_attr_packed=yes],[ac_cv_attr_packed=no],[ac_cv_attr_packed=no])]
 )
 
 if test "x$ac_cv_attr_packed" = "xyes"; then

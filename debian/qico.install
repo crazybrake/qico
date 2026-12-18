@@ -1,2 +1,2 @@
-debian/tmp/qico/qico usr/sbin
-debian/tmp/qico/qctl usr/bin
+debian/build/qico/src/qico usr/sbin
+debian/build/qico/src/qctl usr/bin
