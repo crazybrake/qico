@@ -256,7 +256,7 @@ static void answer_mode(int type)
     tty_fd = 0;
     tty_online = TRUE;
     if( is_ip && getpeername( 0, (struct sockaddr*) &sa, &ss ) == 0 ) {
-        get_hostname( &sa, ss, host, sizeof( host ));
+        get_hostname( (struct sockaddr *) &sa, ss, host, sizeof( host ));
         write_log( "remote is %s", host );
         spd = TCP_SPEED;
         tcp_setsockopts( tty_fd );
