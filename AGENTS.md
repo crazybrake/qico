@@ -24,6 +24,9 @@ index; `daemon.c` queue manager; `qipc*.c`, `clserv.c` control channel;
 - Work on a branch, open a pull request against `crazybrake/qico` master.
   Never push to master directly, never open PRs against `askovpen/qico`
   unless the owner asks.
+- Base every PR on master, not on another PR's branch: GitHub does not
+  retarget stacked PRs, they get merged into the wrong branch. If a change
+  needs an open PR, wait until it is merged.
 - One problem per branch and PR. Explain in the commit message what was
   broken, how it showed, and how the fix was tested.
 - Never commit secrets: `f87-passwd`, `state/`, real session or areafix
