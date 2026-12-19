@@ -742,11 +742,11 @@ static void rx_done(BPS *bp)
     snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
     bp->recv_file = 0;
     if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
-        msgs( BPM_SKIP, tmp );
+        msgs( BPM_SKIP, "%s", tmp );
         sline( "Binkp: file close error" );
         write_log( "can't close %s, suspended", recvf.fname );
     } else {
-        msgs( BPM_GOT, tmp );
+        msgs( BPM_GOT, "%s", tmp );
     }
     qpfrecv();
 }
@@ -1295,7 +1295,7 @@ static int store_data(BPS *bp)
     snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
 
     if ( rxstatus ) {
-        msgs(( rxstatus == RX_SUSPEND ) ? BPM_SKIP : BPM_GOT, tmp );
+        msgs(( rxstatus == RX_SUSPEND ) ? BPM_SKIP : BPM_GOT, "%s", tmp );
         rxclose( &rxfd, ( rxstatus == RX_SUSPEND ) ? FOP_SUSPEND : FOP_SKIP );
         bp->recv_file = 0;
         return 1;
@@ -1306,7 +1306,7 @@ static int store_data(BPS *bp)
         sline( "Binkp: file write error" );
         write_log( "can't write to %s, suspended", recvf.fname );
         rxclose( &rxfd, FOP_ERROR );
-        msgs( BPM_SKIP, tmp );
+        msgs( BPM_SKIP, "%s", tmp );
     } else {
         bp->rxpos += bp->rx_size;
         recvf.foff += bp->rx_size;
@@ -1319,7 +1319,7 @@ static int store_data(BPS *bp)
             write_log( "Binkp: got too many data (%lu of %lu expected)",
                        (long) bp->rxpos, (long) recvf.ftot );
             rxclose( &rxfd, FOP_SUSPEND );
-            msgs( BPM_SKIP, tmp );
+            msgs( BPM_SKIP, "%s", tmp );
         } else if ( bp->rxpos == (int) recvf.ftot) {
             rx_done( bp );
         }
@@ -1511,7 +1511,7 @@ static void binkp_hs(BPS *bp)
             xstrcat( tmp, ftnaddrtoda( &pp->addr ), 511 );
         }
 
-    msgs( BPM_ADR, tmp );
+    msgs( BPM_ADR, "%s", tmp );
 }
 
 
