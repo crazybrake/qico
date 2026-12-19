@@ -701,17 +701,20 @@ static int hydra_check_timers(void)
     }
 
     if ( h_timer_running( braindead ) && h_timer_expired_agl( braindead, tnow )) {
-        DEBUG(('H',2,"rxpkt BrainDead (timer=%08lx  time=%08lx)", braindead, tnow));
+        DEBUG(('H',2,"rxpkt BrainDead (timer=%08lx  time=%08lx)",
+               (unsigned long) braindead, (unsigned long) tnow));
         return (H_BRAINTIME);
     }
 
     if ( h_timer_running( txtimer ) && h_timer_expired_agl( txtimer, tnow )) {
-        DEBUG(('H',2,"rxpkt TxTimer (timer=%08lx  time=%08lx)", txtimer, tnow));
+        DEBUG(('H',2,"rxpkt TxTimer (timer=%08lx  time=%08lx)",
+               (unsigned long) txtimer, (unsigned long) tnow));
         return (H_TXTIME);
     }
 
     if ( h_timer_running( devtxtimer ) && h_timer_expired_agl( devtxtimer, tnow )) {
-        DEBUG(('H',2,"rxpkt DevTxTimer (timer=%08lx  time=%08lx)", devtxtimer, tnow));
+        DEBUG(('H',2,"rxpkt DevTxTimer (timer=%08lx  time=%08lx)",
+               (unsigned long) devtxtimer, (unsigned long) tnow));
         return (H_DEVTXTIME);
     }
 
@@ -1703,8 +1706,9 @@ int hydra_send(char *txpathname, char *txalias)
                            (int) (txfsize * 10L / effbaud + 27L) / 54L));
                 }
                 snprintf((char *) txbufin, 1024, "%08lx%08lx%08lx%08lx%08lx%s",
-                         (dword) sendf.mtime, (dword) sendf.ftot,
-                         0L, 0L, 0L, fnc( sendf.fname ));
+                         (unsigned long) (dword) sendf.mtime,
+                         (unsigned long) (dword) sendf.ftot,
+                         0UL, 0UL, 0UL, fnc( sendf.fname ));
                 /* we shall support HOPT_NFI
                 ( sendf.nf == 1 ) ? sendf.allf : sendf.nf, fnc( sendf.fname ));
                 */
@@ -1951,7 +1955,13 @@ int hydra_send(char *txpathname, char *txalias)
                 DEBUG(('H',5,"p='%s'", p));
 
                 rxwindow = txwindow = 0L;
-                sscanf(p,"%08lx%08lx", (dword *) &rxwindow, (dword *) &txwindow);
+                {
+                    unsigned long rw = 0, tw = 0;
+
+                    sscanf(p, "%08lx%08lx", &rw, &tw);
+                    rxwindow = (long) rw;
+                    txwindow = (long) tw;
+                }
 
                 DEBUG(('H',5,"rxwindow: %ld", rxwindow));
                 DEBUG(('H',5,"txwindow: %ld", txwindow));
@@ -1985,7 +1995,12 @@ int hydra_send(char *txpathname, char *txalias)
                     long revstamp;
 
                     p = (char *) rxBuf;
-                    sscanf(p,"%08lx", (dword *) &revstamp);
+                    {
+                        unsigned long rs = 0;
+
+                        sscanf(p, "%08lx", &rs);
+                        revstamp = (long) rs;
+                    }
                     p += 8;
 
                     DEBUG(('H',1,"Hydra: Remote HydraRev='%s'", h_revdate(revstamp)));
@@ -2040,10 +2055,15 @@ int hydra_send(char *txpathname, char *txalias)
                     batchesdone++;
                 } else {
                     dword count;
+                    /* %lx fills an unsigned long; rxftime and count
+                     * are 32-bit dwords */
+                    unsigned long ft = 0, fs = 0, cnt = 0;
 
-                    rxfsize = rxftime = 0L;
-                    sscanf((char *) rxBuf, "%08lx%08lx", &rxftime, (dword *) &rxfsize);
-                    sscanf((char *) rxBuf + 32, "%08lx", &count);
+                    sscanf((char *) rxBuf, "%08lx%08lx", &ft, &fs);
+                    sscanf((char *) rxBuf + 32, "%08lx", &cnt);
+                    rxftime = (h_timer) ft;
+                    rxfsize = (long) fs;
+                    count = (dword) cnt;
 
                     if ( !recvf.allf && (int) count) {
                         recvf.allf = (int) count;
