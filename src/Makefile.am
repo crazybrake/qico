@@ -9,7 +9,7 @@ noinst_HEADERS = binkp.h charset.h clserv.h crc.h cvsdate.h defs.h \
 	janus.h ls_zmodem.h \
 	mailer.h md5q.h modem.h nodelist.h \
 	qcconst.h replace.h slists.h tcp.h timer.h tty.h types.h \
-	qconf.x qconf.h qipc.h qslib.h tools.h
+	qconf.x qconf.h qipc.h qprintf.h qslib.h tools.h
 
 EXTRA_DIST = x2c.awk
 

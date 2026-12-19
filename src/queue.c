@@ -190,8 +190,8 @@ void q_each(const char *fname, const ftnaddr_t *fa, int type, int flavor, int rs
 
     DEBUG(('Q',4,"q_each: lo '%s'",fname));
 
-    cflav = (f & Q_CANPOLL) ? (strchr( callflavs, tolower( Q_CHARS[flavor - 1] ))
-                               || strchr( callflavs, toupper( Q_CHARS[flavor - 1] ))) : 0;
+    cflav = (f & Q_CANPOLL) ? (strchr( callflavs, tolower((unsigned char) Q_CHARS[flavor - 1]))
+                               || strchr( callflavs, toupper((unsigned char) Q_CHARS[flavor - 1]))) : 0;
 
     q = q_add( fa );
     q->touched = 1;
@@ -283,7 +283,7 @@ void rescan_boxes(int rslow)
                             if(n==4) {
                                 flv=(ccs&&*ccs)?(*ccs):'h';
                             }
-                            switch(tolower(flv)) {
+                            switch(tolower((unsigned char) flv)) {
                             case 'h':
                                 q->flv|=Q_HOLD;
                                 break;
@@ -369,7 +369,7 @@ int q_rescan(qitem_t **curr, int rslow)
 
     rescan_time = time( NULL ) - rescan_time;
 
-    DEBUG(('Q',2,"rescan done in %d seconds", rescan_time));
+    DEBUG(('Q',2,"rescan done in %d seconds", (int) rescan_time));
     return 1;
 }
 

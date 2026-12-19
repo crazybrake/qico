@@ -25,3 +25,8 @@ config.guess
 config.sub
 ylwrap
 *~
+
+# bison and flex make these; make dist puts them in the tarball
+src/flagexp.c
+src/flagexp.h
+src/flaglex.c

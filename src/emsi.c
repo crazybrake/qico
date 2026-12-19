@@ -487,7 +487,7 @@ void emsi_makedat(ftnaddr_t *remaddr, unsigned long mail, unsigned long files,
 
     if ( !( lopt & P_NCP )) {
         while( *p ) {
-            switch(toupper(*p++)) {
+            switch(toupper((unsigned char) *p++)) {
             case '1':
                 EMSI_CAT( "ZMO," );
                 c = 1;
@@ -660,7 +660,7 @@ int emsi_init(int originator)
         while( 1 ) {
             ch = GETCHAR( MAX( 1, MIN( timer_rest( t1 ), timer_rest( t2 ))));
             DEBUG(('E',9,"EI: getchar '%c' %d (%d, %d)",
-                   C0( ch ), ch, timer_rest( t1 ), timer_rest( t2 )));
+                   C0( ch ), ch, (int) timer_rest( t1 ), (int) timer_rest( t2 )));
 
             if ( NOTTO( ch ) && ( ch != TIMEOUT )) {
                 return ch;
@@ -746,7 +746,7 @@ int emsi_init(int originator)
     while( !timer_expired( t1 )) {
         ch = GETCHAR( MAX( 1, MIN( timer_rest( t1 ), timer_rest( t2 ))));
         DEBUG(('E',9,"EI: getchar '%c' %d (%d, %d)",
-               C0( ch ), ch, timer_rest( t1 ), timer_rest( t2 )));
+               C0( ch ), ch, (int) timer_rest( t1 ), (int) timer_rest( t2 )));
 
         if ( NOTTO( ch ) && ( ch != TIMEOUT)) {
             return ch;
@@ -894,7 +894,7 @@ step4:
 
         while( 1 ) {
             ch = GETCHAR( MAX( 1, MIN( timer_rest( t1 ), timer_rest( t2 ))));
-            DEBUG(('E',9,"getchar '%c' %d (%d, %d)", C0( ch ), ch, timer_rest( t1 ), timer_rest( t2 )));
+            DEBUG(('E',9,"getchar '%c' %d (%d, %d)", C0( ch ), ch, (int) timer_rest( t1 ), (int) timer_rest( t2 )));
 
             if ( NOTTO( ch ) && ( ch != TIMEOUT )) {
                 return ch;
@@ -963,7 +963,7 @@ step4:
                         return OK;
 
                     } else {
-                        DEBUG(('E',1,"Got string '%s' %d", emsi_dat, strlen(emsi_dat)));
+                        DEBUG(('E',1,"Got string '%s' %ld", emsi_dat, (long) strlen(emsi_dat)));
                         goto step2;
                     }
                 }
@@ -974,7 +974,7 @@ step4:
                     rew = NULL;
                     rew = strstr( emsi_dat + 1, EMSI_BEG );
                     if ( rew && rew != emsi_dat ) {
-                        DEBUG(('E',1,"got EMSI_DAT at offset %d", p - rew));
+                        DEBUG(('E',1,"got EMSI_DAT at offset %ld", (long) (p - rew)));
                         memcpy( emsi_dat, rew, p - rew );
                         p -= rew - emsi_dat;
                     } else {
@@ -1064,7 +1064,7 @@ step2:
 
     while( !timer_expired( t1 ) ) {
         ch = GETCHAR( MAX( 1, MIN( timer_rest( t1 ), timer_rest( t2 ))));
-        DEBUG(('E',9,"getchar '%c' %d (%d, %d)", C0( ch ), ch, timer_rest( t1 ), timer_rest( t2 )));
+        DEBUG(('E',9,"getchar '%c' %d (%d, %d)", C0( ch ), ch, (int) timer_rest( t1 ), (int) timer_rest( t2 )));
 
         if ( NOTTO( ch ) && ( ch != TIMEOUT )) {
             return ch;
@@ -1092,7 +1092,7 @@ step2:
                 continue;
             }
 
-            DEBUG(('E',2,"Got string '%s' (%d)",inbuf,strlen(inbuf)));
+            DEBUG(('E',2,"Got string '%s' (%ld)",inbuf,(long) strlen(inbuf)));
 
             if ( !strncmp( inbuf, emsidat, 10 )) {
                 sline("Got EMSI_DAT - now? kidding :) acknoleging");

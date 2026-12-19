@@ -111,7 +111,7 @@ static int ndl_lock(const char *path, int lock);
 static int ndl_find_entry(const ftnaddr_t *addr);
 static int ndl_read_entry(size_t index, char *ndl_str);
 static int ndl_query(const ftnaddr_t *addr, ninfo_t **nl);
-static void ndl_log(const char *fmt, ...);
+static void ndl_log(const char *fmt, ...) QPRINTF( 1, 2 );
 static int ndl_compile(void);
 static int ndl_listed_one(const ftnaddr_t *addr);
 static int chktxy(const char *p);
@@ -170,7 +170,7 @@ static int comp_idxent(const void *a, const void *b)
 
 static int ndl_ext(const char *s)
 {
-    char *p, *q;
+    const char *p;
 
     if ( !s || !*s ) {
         return -1;
@@ -178,11 +178,9 @@ static int ndl_ext(const char *s)
     if ( !( p = strchr( s, ',' ))) {
         return -1;
     }
-    q = strchr( ++p, ',' );
-    if ( q ) {
-        *q = 0;
-    }
-    if ( !*p ) {
+    p++;
+    /* the number field ends at the next comma; atoi() stops there */
+    if ( !*p || *p == ',' ) {
         return -1;
     } else {
         return atoi( p );
@@ -306,7 +304,7 @@ static void ndl_close(void)
 
         if ( ndl_i->lists ) {
             for( n = 0; n < ndl_i->nlists; n++ ) {
-                DEBUG(('N',3,"ndl_close: 0x%.8p",ndl_i->lists[n].name));
+                DEBUG(('N',3,"ndl_close: %p",ndl_i->lists[n].name));
                 xfree( ndl_i->lists[n].name );
             }
 
@@ -379,7 +377,7 @@ static int ndl_loadindex(void)
     FILE	*idx;
     idx_t	*ndl_i = nodelist_index;
 
-    DEBUG(('N',1,"ndl_loadindex: ecount %ld",ndl_i->ecount));
+    DEBUG(('N',1,"ndl_loadindex: ecount %ld",(long) ndl_i->ecount));
 
     if ( ndl_i->ecount == 0 ) {
         return 1;
@@ -407,7 +405,7 @@ static int ndl_loadindex(void)
     }
 
     fclose( idx );
-    DEBUG(('N',2,"ndl_loadindex: loaded %ld entries",ndl_i->ecount));
+    DEBUG(('N',2,"ndl_loadindex: loaded %ld entries",(long) ndl_i->ecount));
 
     return 1;
 }
@@ -451,7 +449,7 @@ static int ndl_find_entry(const ftnaddr_t *addr)
     register size_t	lim, base = 0, ptr;
     register int	cmp;
 
-    DEBUG(('N',2,"ndl_find_entry: data %.8p",nodelist_index->data));
+    DEBUG(('N',2,"ndl_find_entry: data %p",nodelist_index->data));
     if ( !nodelist_index->data ) {
         return -1;
     }
@@ -483,8 +481,8 @@ static int ndl_read_entry(size_t index, char *ndl_str)
     idx_t		*ndl_i = nodelist_index;
     idxent_t	*ie;
 
-    DEBUG(('N',2,"ndl_read_entry: data %.8p, index %d",
-           ndl_i->data,index));
+    DEBUG(('N',2,"ndl_read_entry: data %p, index %d",
+           ndl_i->data,(int) index));
 
     if ( !ndl_i->data ) {
         return -(NDL_EENTRYNOTFOUND);
@@ -539,7 +537,6 @@ static int ndl_query(const ftnaddr_t *addr, ninfo_t **nl)
 {
     int		ptr;
     char		ndl_str[MAX_STRING + 5], *p, *t;
-    idx_t		*ndl_i;
     ninfo_t		*nlent;
     ndl_field_t	field = NDL_STATUS;
 
@@ -549,9 +546,7 @@ static int ndl_query(const ftnaddr_t *addr, ninfo_t **nl)
         return ptr;
     }
 
-    ndl_i = nodelist_index;
-
-    DEBUG(('N',2,"ndl_query: nodelist_index %.8p",nodelist_index));
+    DEBUG(('N',2,"ndl_query: nodelist_index %p",nodelist_index));
 
     if (( ptr = ndl_find_entry( addr )) == -1 ) {
         return -(NDL_EENTRYNOTFOUND);
@@ -777,7 +772,7 @@ static int ndl_compile(void)
                         if ( !msg_con ) {
                             DEBUG(('N',1,"Found: %s",_n));
                             DEBUG(('N',2,"mtime(max): %ld(%d), _mtime(num): %ld(%d)",
-                                   mtime, max, _mtime, num ));
+                                   (long) mtime, max, (long) _mtime, num ));
                         }
                         if ( _mtime ) {
                             if ( _mtime >= mtime ) {
@@ -968,7 +963,7 @@ static int ndl_compile(void)
         goto failure;
     }
 
-    ndl_log( "Total: %d lists, %d nodes", nlists, total );
+    ndl_log( "Total: %d lists, %d nodes", (int) nlists, (int) total );
 
     fclose( idx );
     ndl_lock( npath, NDL_UNLOCK );
@@ -1139,7 +1134,7 @@ static int chktxy(const char *p)
         char *c = (char *)(p + 1);
 
         while( *c ) {
-            char t = tolower( *c++ );
+            char t = tolower((unsigned char) *c++);
             if ( t < 'a' || t > 'x' ) {
                 return 0;
             }
@@ -1212,7 +1207,7 @@ static int parsetime(const char *tstr, int *day, int *hour, int *min)
     *hour = atoi( s );
 
     s = strchr( s, ':' );
-    *min = ( s && isdigit(*(s + 1))) ? atoi( s + 1 ) : 0;
+    *min = ( s && isdigit((unsigned char) (*(s + 1)))) ? atoi( s + 1 ) : 0;
 
     DEBUG(('N',3,"parsetime: %d, %d, %d", *day, *hour, *min));
     return 1;

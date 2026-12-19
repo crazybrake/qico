@@ -122,7 +122,8 @@ static int parsefacorprio(char *f, SLNCODE *names)
 int log_init(const char *logname, const char *ttyname)
 {
     FILE	*log_f;
-    char	*n, fac[30], *prio;
+    char	*n, fac[30];
+    const char	*prio;
     int	fc;
     size_t	len;
 
@@ -162,7 +163,7 @@ int log_init(const char *logname, const char *ttyname)
     if ( prio ) {
         prio++;
         xstrcpy( fac, logname + 1, 30 );
-        if (( syslog_priority = parsefacorprio( prio, (SLNCODE *) prioritynames )) < 0 ) {
+        if (( syslog_priority = parsefacorprio( (char *) prio, (SLNCODE *) prioritynames )) < 0 ) {
             syslog_priority = LOG_INFO;
         }
     } else {
@@ -286,7 +287,7 @@ void write_debug_log(unsigned char facility, int level, const char *fmt, ...)
     snprintf( str, 16, "DBG_%c%02d: ", facility, level );
 
     /* make string in buffer */
-    va_start(args, (const char *) fmt);
+    va_start( args, fmt );
     vsnprintf( str + strlen( str ), sizeof( str ) - strlen( str ), fmt, args );
     va_end( args );
 

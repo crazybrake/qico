@@ -93,7 +93,7 @@ static int getaddrl(falist_t **to, const char *from)
 
 static int getfasl(faslist_t **to, const char *from)
 {
-    char		*p;
+    const char	*p;
     FTNADDR_T	(ta);
 
     if ( !parseftnaddr( from, &ta, &DEFADDR, 0 )) {
@@ -107,7 +107,9 @@ static int getfasl(faslist_t **to, const char *from)
     if ( !p ) {
         return 0;
     }
-    p = skip_blanks( p );
+    while( XBLANK( p )) {
+        p++;
+    }
     faslist_add( to, p, &ta );
     return 1;
 }
@@ -115,7 +117,7 @@ static int getfasl(faslist_t **to, const char *from)
 
 static int getyesno(int *to, const char *from)
 {
-    switch( tolower( *from )) {
+    switch( tolower((unsigned char) *from)) {
     case 'y':
     case 't':
     case '1':
@@ -389,7 +391,7 @@ contl:
         }
 
         if ( *p != '{' ) {
-            if ( *p == '$' && isgraph( p[1] ))
+            if ( *p == '$' && isgraph((unsigned char) p[1]))
                 if (( k = strchr( p, '=' ))) {
                     *k = ' ';
                 }
@@ -416,7 +418,7 @@ contd:
             char *en = NULL;
             aslist_t *as;
 
-            for(; *e && isgraph( *e ) && *e != ')'; e++ );
+            for(; *e && isgraph((unsigned char) *e) && *e != ')'; e++ );
 
             if ( *e == ')' ) {
                 *e++ = 0;
@@ -449,7 +451,7 @@ contd:
             }
         }
 
-        if ( *p== '$' && isgraph( p[1] )) { /* Found new define */
+        if ( *p== '$' && isgraph((unsigned char) p[1])) { /* Found new define */
             aslist_add( &defs, p + 1, t );
         } else if ( !strcasecmp( p, "include" )) {
             if(!strncmp(cfgname,t,MAX_STRING)) {

@@ -186,26 +186,6 @@ static int modem_init_device(char *dev)
 }
 
 
-/*
- * Loop through all devices in "ports", check "nodial"
- * and return available port or NULL
- */
-static char *modem_find_device(char *firstport)
-{
-    DEBUG(('M',2,"modem_find_device"));
-
-#if 0
-    slist_t *ports = cfgs( CFG_PORT );
-
-    if ( firstport && strlen( *firstport ) > 0 )
-
-
-#endif
-        return NULL;
-}
-
-
-
 /* clean_line()
  *
  * wait for the line to be silent for "waittime" seconds
@@ -337,7 +317,7 @@ static int modem_get_str(char *buf, size_t nbytes, int timeout)
 
         rc = ch = GETCHAR( timer_rest( tout ));
 
-        DEBUG(('M',3,"modem_get_str: '%c' %d (timer rest %d)", C0( ch ), ch, timer_rest( tout )));
+        DEBUG(('M',3,"modem_get_str: '%c' %d (timer rest %d)", C0( ch ), ch, (int) timer_rest( tout )));
         /*
         if ( NOTTO( ch ))
             break;

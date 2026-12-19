@@ -29,6 +29,8 @@
 #ifndef __TOOLS_H__
 #define __TOOLS_H__
 
+#include "qprintf.h"
+
 #define EXT_OK		0
 #define EXT_DID_WORK	1
 #define EXT_YOURSELF	2
@@ -116,13 +118,13 @@ extern	void (*log_callback)(const char *str);
 
 int	log_init(const char *, const char *);
 void	vwrite_log(const char *, int);
-void	write_log(const char *, ...);
+void	write_log(const char *, ...) QPRINTF( 1, 2 );
 
 #ifdef NEED_DEBUG
 extern	int facilities_levels[256];
 
 void	parse_log_levels(void);
-void	write_debug_log(unsigned char, int, const char *, ...);
+void	write_debug_log(unsigned char, int, const char *, ...) QPRINTF( 3, 4 );
 
 #ifdef __GNUC__
 #define DEBUG(all) __DEBUG all

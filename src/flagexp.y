@@ -22,11 +22,9 @@
 #endif
 #define YYDEBUG 0
 
-#ifdef YYTEXT_POINTER
+/* flaglex.l is flex input with %pointer: yytext is a pointer, also when
+   configure found no lex and did not define YYTEXT_POINTER */
 extern char *yytext;
-#else
-extern char yytext[];
-#endif
 extern char *yyPTR;
 extern int yylex();
 static int logic(int e1,int op,int e2);
@@ -139,7 +137,9 @@ static int logic(int e1, int op, int e2)
 
 static int checkflag(void)
 {
+#ifdef WITH_PERL
 	int fln;
+#endif
 	char *p, *q;
 	DEBUG(('Y',2,"checkflag: \"%s\"",yytext));
 #ifdef WITH_PERL
@@ -337,7 +337,7 @@ int flagexp(slist_t *expr, int strict)
 		yyPTR=p;
 		flxpres=0;
 		if(yyparse()) {
-			DEBUG(('Y',1,"checkexpression: couldn't parse%s",strict?"":", assume 'false'",expr->str));
+			DEBUG(('Y',1,"checkexpression: couldn't parse%s: %s",strict?"":", assume 'false'",expr->str));
 			xfree(p);
 			return(strict?-1:0);
 		}

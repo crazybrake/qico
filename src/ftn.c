@@ -424,7 +424,8 @@ int whattype(const char *fn)
 {
     static char	*ext[] = {"su","mo","tu","we","th","fr","sa","pkt","req"};
     register int	i;
-    char		*p, low;
+    const char	*p;
+    char		low;
 
     if ( !fn ) {
         return IS_ERR;
@@ -451,7 +452,7 @@ int whattype(const char *fn)
             case 8:
                 return IS_REQ;
             default:
-                low = tolower( p[2] );
+                low = tolower((unsigned char) p[2]);
                 if (( low >= '0' && low <= '9' )
                         || ( low >= 'a' && low <= 'z' )) {
                     return IS_ARC;

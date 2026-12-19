@@ -131,7 +131,7 @@ int ls_zsendbhdr(int frametype, int len, byte *hdr)
         hdr++;
     }
     crc = LSZ_FINISH_CRC(crc);
-    DEBUG(('Z',2,"ls_zsendbhdr: CRC%d is %08x",(ls_Protocol&LSZ_OPTCRC32)?32:16,crc));
+    DEBUG(('Z',2,"ls_zsendbhdr: CRC%d is %08lx",(ls_Protocol&LSZ_OPTCRC32)?32:16,(unsigned long) crc));
     if (ls_Protocol & LSZ_OPTCRC32) {
         crc = LTOI(crc);
         for (n=0; n<4; n++) {
@@ -176,7 +176,7 @@ int ls_zsendhhdr(int frametype, int len, byte *hdr)
         hdr++;
     }
     crc = LSZ_FINISH_CRC16(crc);
-    DEBUG(('Z',2,"ls_zsendhhdr: CRC16 is %04x",crc));
+    DEBUG(('Z',2,"ls_zsendhhdr: CRC16 is %04lx",(unsigned long) crc));
     crc = STOI(crc & 0xffff);
     ls_sendhex(crc >> 8);
     ls_sendhex(crc & 0xff);
@@ -223,7 +223,6 @@ int ls_zrecvhdr(byte *hdr, int *hlen, int timeout)
     static long crc = 0;			/* Received CRC */
     static int len = 4;			/* Length of header (4 is default) */
     static int got = 0;			/* Number of header bytes already got */
-    static int inhex = 0;
     int c = -1;
     int rc;
 
@@ -238,7 +237,6 @@ int ls_zrecvhdr(byte *hdr, int *hlen, int timeout)
         incrc = LSZ_INIT_CRC16;
         len = 4;
         got = 0;
-        inhex = 0;
         readmode = rm7BIT;
     }
 
@@ -411,7 +409,7 @@ int ls_zrecvhdr(byte *hdr, int *hlen, int timeout)
                     crc = LTOH(crc);
                     ls_Protocol |= LSZ_OPTCRC32;
                 }
-                DEBUG(('Z',2,"ls_zrecvhdr: CRC%d got %08x, claculated %08x",(2==crcl)?16:32,incrc,crc));
+                DEBUG(('Z',2,"ls_zrecvhdr: CRC%d got %08lx, claculated %08lx",(2==crcl)?16:32,(unsigned long) incrc,(unsigned long) crc));
                 if (incrc != crc) {
                     return LSZ_BADCRC;
                 }
@@ -458,7 +456,7 @@ int ls_zrecvhdr(byte *hdr, int *hlen, int timeout)
     /*
     DEBUG(('Z',1,"ls_zrecvhdr: timeout or something other: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zrecvhdr: timeout or something other: rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zrecvhdr: timeout or something other: rc=%ld",(long) rc));
     return rc;
 }
 
@@ -488,7 +486,7 @@ int ls_zsenddata(byte *data, int len, int frame)
 
         crc = LSZ_FINISH_CRC32(crc);
         crc = LTOI(crc);
-        DEBUG(('Z',2,"ls_zsenddata: CRC32 is %08x",crc));
+        DEBUG(('Z',2,"ls_zsenddata: CRC32 is %08lx",(unsigned long) crc));
         ls_sendchar(crc&0xff);
         crc >>= 8;
         ls_sendchar(crc&0xff);
@@ -516,7 +514,7 @@ int ls_zsenddata(byte *data, int len, int frame)
 
         crc = LSZ_FINISH_CRC16(crc);
         crc = STOI(crc & 0xffff);
-        DEBUG(('Z',2,"ls_zsenddata: CRC16 is %04x",crc));
+        DEBUG(('Z',2,"ls_zsenddata: CRC16 is %04lx",(unsigned long) crc));
         ls_sendchar(crc >> 8);
         ls_sendchar(crc & 0xff);
     }
@@ -569,7 +567,7 @@ int ls_zrecvdata16(byte *data, int *len, int timeout)
         /*
         DEBUG(('Z',1,"ls_zrecvdata16: timeout or something else: %d, %s",c,LSZ_FRAMETYPES[c+LSZ_FTOFFSET]));
                       */
-        DEBUG(('Z',1,"ls_zrecvdata16: timeout or something else: c=%ld",c));
+        DEBUG(('Z',1,"ls_zrecvdata16: timeout or something else: c=%ld",(long) c));
         return c;
     }
 
@@ -585,7 +583,7 @@ int ls_zrecvdata16(byte *data, int *len, int timeout)
     crc |= (unsigned char)c;
     crc = STOH(crc);
     incrc = LSZ_FINISH_CRC16(incrc);
-    DEBUG(('Z',2,"ls_zrecvdata16: CRC16 got %04x, claculated %04x",incrc,crc));
+    DEBUG(('Z',2,"ls_zrecvdata16: CRC16 got %04lx, claculated %04lx",(unsigned long) incrc,(unsigned long) crc));
 
     if (incrc != crc) {
         return LSZ_BADCRC;
@@ -637,7 +635,7 @@ int ls_zrecvdata32(byte *data, int *len, int timeout)
         /*
         DEBUG(('Z',1,"ls_zrecvdata32: timeout or something else: %d, %s",c,LSZ_FRAMETYPES[c+LSZ_FTOFFSET]));
                       */
-        DEBUG(('Z',1,"ls_zrecvdata32: timeout or something else: c=%ld",c));
+        DEBUG(('Z',1,"ls_zrecvdata32: timeout or something else: c=%ld",(long) c));
         return c;
     }
 
@@ -660,7 +658,7 @@ int ls_zrecvdata32(byte *data, int *len, int timeout)
     crc |= (unsigned long)c << 0x18;
     crc = LTOH(crc);
     incrc = LSZ_FINISH_CRC32(incrc);
-    DEBUG(('Z',2,"ls_zrecvdata32: CRC32 got %08x, claculated %08x",incrc,crc));
+    DEBUG(('Z',2,"ls_zrecvdata32: CRC32 got %08lx, claculated %08lx",(unsigned long) incrc,(unsigned long) crc));
 
     if (incrc != crc) {
         return LSZ_BADCRC;

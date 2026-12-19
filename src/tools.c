@@ -93,7 +93,7 @@ static int initcharset(char *name,unsigned char *tab)
     }
     memset(tab,0,128);
     while(fgets(buf,MAX_STRING,f)) {
-        if(!isdigit(*buf)) {
+        if(!isdigit((unsigned char) *buf)) {
             continue;
         }
         if(*buf=='0'&&buf[1]=='x') {
@@ -289,16 +289,16 @@ char *mapname(char *fn, char *map, size_t size)
 
 char *qbasename(const char *name)
 {
-    char *p = strrchr( name, '/' );
+    const char *p = strrchr( name, '/' );
 
-    return p ? p + 1 : (char *) name;
+    return (char *) ( p ? p + 1 : name );
 }
 
 
 int hexdcd(char h, char l)
 {
-    l = tolower( l );
-    h = tolower( h );
+    l = tolower((unsigned char) l);
+    h = tolower((unsigned char) h);
     if ( l >= 'a' && l <= 'f' ) {
         l -= ( 'a' - 10 );
     } else {
@@ -437,7 +437,11 @@ int lockpid(const char *pidfn)
     }
 
     snprintf( pidbuf, 12, "%10d\n", getpid());
-    write( rc, pidbuf, 11);
+    if ( write( rc, pidbuf, 11 ) != 11 ) {
+        close( rc );
+        unlink( tmpname );
+        return 0;
+    }
     close( rc );
 
 #ifndef LOCKSTYLE_OPEN
@@ -448,20 +452,6 @@ int lockpid(const char *pidfn)
     }
 #endif
     return 1;
-}
-
-
-static int touch(char *fn)
-{
-    FILE *f = fopen( fn, "a" );
-
-    if ( f ) {
-        fclose( f );
-        return 1;
-    } else {
-        write_log( "can't touch '%s': %s", fn, strerror( errno ));
-    }
-    return 0;
 }
 
 
@@ -718,7 +708,7 @@ char *fnc(char *s)
 
     while( *p && *p != '.' && i < 8 ) {
         if ( dosallowin83( *p )) {
-            s8[i++] = tolower( *p );
+            s8[i++] = tolower((unsigned char) *p);
         }
         p++;
     }
@@ -741,7 +731,7 @@ char *fnc(char *s)
             i = strlen( s8 );
             while( *p && q > p ) {
                 if ( dosallowin83( *p )) {
-                    s8[i++] = tolower( *p );
+                    s8[i++] = tolower((unsigned char) *p);
                 }
                 p++;
             }

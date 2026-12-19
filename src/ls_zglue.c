@@ -124,7 +124,7 @@ int zmodem_receive(char *c, int canzap)
         /*
         DEBUG(('Z',1,"zmodem_receive: something strange after init: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                       */
-        DEBUG(('Z',1,"zmodem_receive: something strange after init: rc=%ld",rc));
+        DEBUG(('Z',1,"zmodem_receive: something strange after init: rc=%ld",(long) rc));
         ls_zabort();
         ls_zdonereceiver();
         return LSZ_ERROR;
@@ -191,7 +191,7 @@ int zmodem_receive(char *c, int canzap)
             /*
             DEBUG(('Z',1,"zmodem_receive: something strange: %d, %s ",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"zmodem_receive: something strange: rc=%ld",rc));
+            DEBUG(('Z',1,"zmodem_receive: something strange: rc=%ld",(long) rc));
             ls_zabort();
             ls_zdonereceiver();
             return LSZ_ERROR;

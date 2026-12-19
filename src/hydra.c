@@ -264,7 +264,7 @@ static struct _h_flags h_flags[] = {
 static void hydra_msgdev(byte *data, word len)
 {
     /* text is already NUL terminated by calling func hydra_devrecv() */
-    len = len;
+    (void) len;
     write_log( "HydraMsg: %s",data );
 }/*hydra_msgdev()*/
 
@@ -826,7 +826,7 @@ void debugTransmittedPkt(int type, int crc32, word len, byte format, dword crcDe
     DEBUG(('H',2,"txpkt %s%s(crc%d:%08x format=%s  type=%s  len=%d)",
            buflen < 9 ?  buf1 : "",
            buflen < 9 ?  " " : "",
-           crc32 ? 32 : 16, crcDebug,
+           crc32 ? 32 : 16, (unsigned int) crcDebug,
            s1, s2, (word) len - 1));
 
     /* xfree( s2 );
@@ -840,7 +840,7 @@ void debugTransmittedPkt(int type, int crc32, word len, byte format, dword crcDe
         DEBUG(('H',3,"  -> %s", buf2));
     }
     DEBUG(('H',4,"now: %08x, rxtimer: %08x, txtimer: %08x, braindead: %d",
-           tnow, rxtimer, txtimer, tnow - braindead));
+           (unsigned int) tnow, (unsigned int) rxtimer, (unsigned int) txtimer, (int) (tnow - braindead)));
 }
 #endif
 
@@ -1167,7 +1167,7 @@ static void debugReceivedPkt(dword crcDebug, int crcType)
     DEBUG(('H',2,"rxpkt %s%s(crc%d:%08x format=%s  type=%s  len=%d)",
            buflen < 9 ?  buf1 : "",
            buflen < 9 ?  " " : "",
-           crcType, crcDebug, s1, s2, rxpktlen));
+           crcType, (unsigned int) crcDebug, s1, s2, rxpktlen));
 
     if ( buflen > 8 ) {
         DEBUG(('H',3,"  <- %s", buf1));
@@ -1178,7 +1178,7 @@ static void debugReceivedPkt(dword crcDebug, int crcType)
     }
 
     DEBUG(('H',4,"now: %08x, rxtimer: %08x, txtimer: %08x, braindead: %d",
-           tnow, rxtimer, txtimer, tnow - braindead));
+           (unsigned int) tnow, (unsigned int) rxtimer, (unsigned int) txtimer, (int) (tnow - braindead)));
 }
 #endif
 
@@ -1699,11 +1699,11 @@ int hydra_send(char *txpathname, char *txalias)
         case HTX_FINFO:
             if (txfd) {
                 if (!txretries) {
-                    DEBUG(('H',1,"HSend: %s%s%s (%ldb), %d min.",
+                    DEBUG(('H',1,"HSend: %s%s%s (%ldb), %ld min.",
                            txpathname, txalias ? " -> " : "",
                            txalias ? txalias : "",
-                           (dword) sendf.ftot,
-                           (int) (txfsize * 10L / effbaud + 27L) / 54L));
+                           (long) ((dword) sendf.ftot),
+                           (long) ((int) (txfsize * 10L / effbaud + 27L) / 54L)));
                 }
                 snprintf((char *) txbufin, 1024, "%08lx%08lx%08lx%08lx%08lx%s",
                          (unsigned long) (dword) sendf.mtime,
@@ -1815,7 +1815,7 @@ int hydra_send(char *txpathname, char *txalias)
             tv.tv_sec = hydra_get_timeout();
             tv.tv_usec = 0;
 
-            DEBUG(('H',2,"select: r=%d, w=%d, sec=%d, usec=%d", rd, wd, tv.tv_sec, tv.tv_usec));
+            DEBUG(('H',2,"select: r=%d, w=%d, sec=%ld, usec=%ld", rd, wd, (long) tv.tv_sec, (long) tv.tv_usec));
             rc = tty_select( &rd, &wd, &tv );
             DEBUG(('H',2,"select done: %d (r=%d, w=%d)", rc, rd, wd));
         }
@@ -1916,7 +1916,7 @@ int hydra_send(char *txpathname, char *txalias)
             devtxtimer = h_timer_reset();
             devtxstate = HTD_DATA;
 
-            DEBUG(('H',4,"devtxtimer: %d", devtxtimer));
+            DEBUG(('H',4,"devtxtimer: %d", (int) devtxtimer));
 
             break;
 
