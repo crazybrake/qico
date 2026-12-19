@@ -224,7 +224,8 @@ int main(int argc, char **argv,char **envp)
     int action=-1, kfs=0, len=0,lkfs,rc=1;
     char filename[MAX_PATH];
     unsigned char digest[16]= {0};
-    char c,*str=NULL,flv='?',*port=NULL,*addr=NULL,*tty=NULL,*pwd=NULL;
+    int c;
+    char *str=NULL,flv='?',*port=NULL,*addr=NULL,*tty=NULL,*pwd=NULL;
     struct stat filestat;
 #ifdef HAVE_SETLOCALE
     setlocale(LC_ALL, "C");

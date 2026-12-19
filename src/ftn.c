@@ -279,7 +279,8 @@ int showpkt(const char *fn)
     int i,n=1;
     pkthdr_t ph;
     pktmhdr_t mh;
-    char from[36],to[36],a;
+    char from[36],to[36];
+    int a;
     f=fopen(fn,"r");
     if(!f) {
         write_log("can't open '%s' for reading: %s",fn,strerror(errno));
