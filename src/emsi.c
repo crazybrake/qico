@@ -243,7 +243,8 @@ static void emsi_log(int inout, const char *dat)
 static int emsi_parsedat(char *str, ninfo_t *dat)
 {
     char		*p, *t, *s, *lcod, *ccod;
-    size_t		l, l1;
+    unsigned int	len_hex = 0, crc_hex = 0, crc_got;
+    size_t		body_len;
     FTNADDR_T	(fa);
 
     emsi_log( EMSI_LOG_IN, str );
@@ -253,21 +254,27 @@ static int emsi_parsedat(char *str, ninfo_t *dat)
         return 0;
     }
 
-    sscanf( str + 10, "%04X", (unsigned *) &l );
-    if ( l != ( l1 = strlen( str ) - 18 )) {
-        write_log( "Bad EMSI_DAT length: %u, should be: %u!", l, l1 );
+    /* **EMSI_DAT<len4>{EMSI}...<crc4>: %X fills an unsigned int, not the
+     * wider size_t, whose upper half would stay unset. */
+    sscanf( str + 10, "%04X", &len_hex );
+    body_len = strlen( str ) - 18;
+    if ( len_hex != body_len ) {
+        write_log( "Bad EMSI_DAT length: %u, should be: %lu!", len_hex,
+                   (unsigned long) body_len );
         return 0; /* Bad EMSI length */
     }
 
-    DEBUG(('E',5,"EMSI_DAT length (%d) is OK!", l ));
+    DEBUG(('E',5,"EMSI_DAT length (%u) is OK!", len_hex ));
 
-    sscanf( str + strlen( str ) - 4, "%04X", &l);
-    if ( l != ( l1 = crc16usd( (UINT8 *) str + 2, strlen( str ) - 6 ))) {
-        write_log( "Bad EMSI_DAT CRC: %04X, should be: %04X!", l, l1 );
+    sscanf( str + strlen( str ) - 4, "%04X", &crc_hex );
+    crc_got = crc16usd( (UINT8 *) str + 2, strlen( str ) - 6 );
+    if ( crc_hex != crc_got ) {
+        write_log( "Bad EMSI_DAT CRC: %04X, should be: %04X!", crc_hex,
+                   crc_got );
         return 0; /* Bad EMSI CRC */
     }
 
-    DEBUG(('E',5,"EMSI_DAT CRC (%04X) is OK!", l ));
+    DEBUG(('E',5,"EMSI_DAT CRC (%04X) is OK!", crc_hex ));
 
     if ( strncmp( str + 14, "{EMSI}", 6)) {
         write_log( "No EMSI fingerprint!" );
