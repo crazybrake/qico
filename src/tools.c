@@ -228,7 +228,7 @@ char *mapname(char *fn, char *map, size_t size)
 
     if ( strchr( map, 'b' ) && t != IS_FILE ) {
         l = strrchr( fn, '.' );
-        snprintf( fn, 14, "%08lx%s", crc32s( fn ), l );
+        snprintf( fn, 14, "%08lx%s", (unsigned long) crc32s( fn ), l );
     }
 
     if ( strchr( map, 'u' )) {

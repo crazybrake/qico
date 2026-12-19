@@ -459,7 +459,7 @@ static char *timestr(time_t tim)
         tim=0;
     }
     hr=tim/3600;
-    snprintf(ts,10,"%02ld:%02ld:%02ld",hr,tim/60-hr*60,tim%60);
+    snprintf(ts,10,"%02ld:%02ld:%02ld",hr,(long)(tim/60-hr*60),(long)(tim%60));
     return ts;
 }
 
@@ -666,7 +666,8 @@ static void freshqueue(void)
                 waddch(wmain,' ');
             }
             snprintf(str,MAX_STRING," %5lu%c %6lu%c  %3d  ",
-                     SIZES(q->mail),SIZEC(q->mail),SIZES(q->files),SIZEC(q->files),q->try);
+                     (unsigned long) SIZES(q->mail),SIZEC(q->mail),
+                     (unsigned long) SIZES(q->files),SIZEC(q->files),q->try);
             waddstr(wmain,str);
             for(k=0,l=1; k<Q_MAXBIT; k++) {
                 if(q_pos!=q->n) {

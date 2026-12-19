@@ -330,6 +330,7 @@ static void out_scan_flo(const char *flo_name, const ftnaddr_t *addr)
 static int aso_select(const char *d_name)
 {
     size_t	len;
+    unsigned int	dummy;
     char	**p;
 
     DEBUG(('S',3,"aso_select: '%s'",d_name));
@@ -342,7 +343,7 @@ static int aso_select(const char *d_name)
         return 0;
     }
 
-    if ( sscanf( d_name, "%u.%u.%u.%u", &len, &len, &len, &len ) != 4 ) {
+    if ( sscanf( d_name, "%u.%u.%u.%u", &dummy, &dummy, &dummy, &dummy ) != 4 ) {
         return 0;
     }
 
@@ -781,9 +782,11 @@ int outbound_setstatus(const ftnaddr_t *fa, sts_t *st)
     char *name = get_status_name( fa );
 
     if((f = mdfopen( name, "wt" ))) {
-        fprintf( f, "%d %d %lu %lu", st->try, st->flags, st->htime, st->utime );
+        fprintf( f, "%d %d %lu %lu", st->try, st->flags,
+                 (unsigned long) st->htime, (unsigned long) st->utime );
         if ( st->bp.name && st->bp.flags ) {
-            fprintf( f, " %d %d %lu %s", st->bp.flags, st->bp.size, st->bp.time, st->bp.name );
+            fprintf( f, " %d %d %lu %s", st->bp.flags, (int) st->bp.size,
+                     (unsigned long) st->bp.time, st->bp.name );
         }
         fclose( f );
         return 1;

@@ -739,7 +739,7 @@ static void rx_done(BPS *bp)
 {
     char tmp[512];
 
-    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, bp->rmtime );
+    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
     bp->recv_file = 0;
     if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
         msgs( BPM_SKIP, tmp );
@@ -824,12 +824,12 @@ static int M_file(BPS *bp, byte *arg)
 
     case FOP_SUSPEND:
         DEBUG(('B',2,"trying to suspend file \"%s\"", recvf.fname ));
-        msgs( BPM_SKIP, "%s %lu %lu", bp->rfname, (long) recvf.ftot, bp->rmtime );
+        msgs( BPM_SKIP, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
         break;
 
     case FOP_SKIP:
         DEBUG(('B',2,"trying to skip file \"%s\"", recvf.fname ));
-        msgs( BPM_GOT, "%s %lu %lu", bp->rfname, (long) recvf.ftot, bp->rmtime );
+        msgs( BPM_GOT, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
         break;
 
     case FOP_OK:
@@ -1292,7 +1292,7 @@ static int store_data(BPS *bp)
     DEBUG(('B',4,"got: data %d",bp->rx_size));
     DEBUG(('B',4,"data: rxpos %lu, recvf.foff %lu", (long) bp->rxpos, (long) recvf.foff ));
 
-    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, bp->rmtime );
+    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
 
     if ( rxstatus ) {
         msgs(( rxstatus == RX_SUSPEND ) ? BPM_SKIP : BPM_GOT, tmp );

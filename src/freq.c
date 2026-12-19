@@ -91,7 +91,7 @@ int freq_ifextrp(slist_t *reqs)
             fprintf(r,"CallerID %s\n",ss);
         }
         fprintf(r,"OurAKA %s\n",ftnaddrtoa(ma));
-        fprintf(r,"TRANX %08lu\n",time(NULL));
+        fprintf(r,"TRANX %08lu\n",(unsigned long) time(NULL));
         fclose(r);
         snprintf(s,MAX_PATH,"%s %s",cfgs(CFG_SRIFRP),sfn);
     } else snprintf(s,MAX_PATH,"%s -wazoo -%c -s%d %s /tmp/qreq.%04lx /tmp/qfls.%04lx /tmp/qrep.%04lx",
