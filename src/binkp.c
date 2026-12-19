@@ -234,6 +234,21 @@ static int msgs(char id, char *str, ...)
 }
 
 
+/*
+ * File time of M_FILE, M_GET, M_GOT or M_SKIP. binkd sends a time before
+ * 1970 as "-206425397" or, cast to uintmax_t, as "18446744073503126219":
+ * both mean the same time_t. We always send the signed form, which
+ * binkd reads also where long has 32 bits.
+ */
+static time_t bp_atotime(const char *s)
+{
+    if ( *s == '-' ) {
+        return (time_t) strtoll( s, NULL, 10 );
+    }
+    return (time_t) (long long) strtoull( s, NULL, 10 );
+}
+
+
 static int file_parse(void *s, char **fn, long *sz, time_t *tm, long *offs)
 {
     char *n = (char *) s, *name, *size, *time, *off = NULL;
@@ -252,7 +267,7 @@ static int file_parse(void *s, char **fn, long *sz, time_t *tm, long *offs)
     if ( name && size && time && ( !offs || off )) {
         *fn = name;
         *sz = atol( size );
-        *tm = atol( time );
+        *tm = bp_atotime( time );
         if ( offs ) {
             *offs = atol( off );
         }
@@ -739,7 +754,7 @@ static void rx_done(BPS *bp)
 {
     char tmp[512];
 
-    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
+    snprintf( tmp, 511, "%s %lu %lld", bp->rfname, (long) recvf.ftot, (long long) bp->rmtime );
     bp->recv_file = 0;
     if ( rxclose( &rxfd, FOP_OK ) != FOP_OK ) {
         msgs( BPM_SKIP, "%s", tmp );
@@ -790,7 +805,7 @@ static int M_file(BPS *bp, byte *arg)
         /* sizes and offsets are int all through qico (and its IPC) */
         write_log( "Binkp: \"%s\": %ld bytes, more than qico can handle, skipped",
             fname, fsize );
-        msgs( BPM_SKIP, "%s %ld %lu", fname, fsize, (unsigned long) ftime );
+        msgs( BPM_SKIP, "%s %ld %lld", fname, fsize, (long long) ftime );
         return 1;
     }
 
@@ -828,12 +843,12 @@ static int M_file(BPS *bp, byte *arg)
 
     case FOP_SUSPEND:
         DEBUG(('B',2,"trying to suspend file \"%s\"", recvf.fname ));
-        msgs( BPM_SKIP, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
+        msgs( BPM_SKIP, "%s %lu %lld", bp->rfname, (long) recvf.ftot, (long long) bp->rmtime );
         break;
 
     case FOP_SKIP:
         DEBUG(('B',2,"trying to skip file \"%s\"", recvf.fname ));
-        msgs( BPM_GOT, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
+        msgs( BPM_GOT, "%s %lu %lld", bp->rfname, (long) recvf.ftot, (long long) bp->rmtime );
         break;
 
     case FOP_OK:
@@ -853,8 +868,8 @@ static int M_file(BPS *bp, byte *arg)
     case FOP_CONT:
         DEBUG(('B',2,"trying to get file \"%s\" from offset %ld",
                recvf.fname, (long) recvf.soff ));
-        msgs( BPM_GET, "%s %lu %lu %ld", bp->rfname, (long) recvf.ftot,
-              bp->rmtime, (long) recvf.soff );
+        msgs( BPM_GET, "%s %lu %lld %ld", bp->rfname, (long) recvf.ftot,
+              (long long) bp->rmtime, (long) recvf.soff );
         break;
     }
 
@@ -1072,8 +1087,8 @@ static int M_get(BPS *bp, byte *arg)
             } else {
                 sendf.soff = sendf.foff = bp->txpos = foffs;
                 bp->wait_for_get = 0;
-                msgs( BPM_FILE, "%s %lu %ld %lu", sendf.fname, (long) sendf.ftot,
-                      sendf.mtime, (long) foffs );
+                msgs( BPM_FILE, "%s %lu %lld %lu", sendf.fname, (long) sendf.ftot,
+                      (long long) sendf.mtime, (long) foffs );
             }
         } else {
             write_log( "Binkp: got M_GET for unknown file" );
@@ -1296,7 +1311,7 @@ static int store_data(BPS *bp)
     DEBUG(('B',4,"got: data %d",bp->rx_size));
     DEBUG(('B',4,"data: rxpos %lu, recvf.foff %lu", (long) bp->rxpos, (long) recvf.foff ));
 
-    snprintf( tmp, 511, "%s %lu %lu", bp->rfname, (long) recvf.ftot, (unsigned long) bp->rmtime );
+    snprintf( tmp, 511, "%s %lu %lld", bp->rfname, (long) recvf.ftot, (long long) bp->rmtime );
 
     if ( rxstatus ) {
         msgs(( rxstatus == RX_SUSPEND ) ? BPM_SKIP : BPM_GOT, "%s", tmp );
@@ -1586,7 +1601,15 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
 
                 bps->send_file = 1;
                 bps->txpos = ( bps->wait_for_get = ( bps->opt_nr & O_WE )) ? -1 : 0;
-                msgs( BPM_FILE, "%s %lu %lu %ld", sendf.fname, (long) sendf.ftot, sendf.mtime, bps->txpos );
+                if ( sendf.mtime < 0 ) {
+                    /* FTS-1026: the time is unixtime, zero or more. Send 0
+                     * and keep it, so that M_GET and M_GOT match it */
+                    write_log( "Binkp: %s is dated before 1970, sending time 0",
+                               sendf.fname );
+                    sendf.mtime = 0;
+                }
+                msgs( BPM_FILE, "%s %lu %lld %ld", sendf.fname, (long) sendf.ftot,
+                      (long long) sendf.mtime, bps->txpos );
 
                 if ( bps->wait_for_get ) {
                     DEBUG(('B',2,"waiting for M_GET"));
