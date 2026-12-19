@@ -45,11 +45,12 @@ documentation and/or software.
 /* PROTOTYPES should be set to one if and only if the compiler supports
   function argument prototyping.
 
-  The following makes PROTOTYPES default to 0 if it has not already
-  been defined with C compiler flags.
+  The following makes PROTOTYPES default to 1 if it has not already
+  been defined with C compiler flags: each C89 compiler has prototypes,
+  and C23 reads an empty list "()" as "no arguments".
  */
 #ifndef PROTOTYPES
-#define PROTOTYPES 0
+#define PROTOTYPES 1
 #endif
 
 /* POINTER defines a generic pointer type */

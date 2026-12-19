@@ -19,3 +19,9 @@ qico*.tar.*
 new
 f87-passwd
 state/
+
+# autoreconf -fi adds these
+config.guess
+config.sub
+ylwrap
+*~
