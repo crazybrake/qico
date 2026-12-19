@@ -154,6 +154,12 @@ int rxopen(char *name, time_t rtime, off_t rsize, FILE **f)
     if(recvf.nf>recvf.allf) {
         recvf.allf++;
     }
+    /* "dir/", "." and ".." name no file in the inbound: skip them, or
+     * a suspend makes the remote offer them again in each session */
+    if(!*bn || !strcmp(bn, ".") || !strcmp(bn, "..")) {
+        write_log("bad file name '%s' from remote, skipped", name);
+        return FOP_SKIP;
+    }
     IFPerl(if((rc=perl_on_recv())!=FOP_OK)return rc);
     if(whattype(name)==IS_PKT&&(rsize==60||!rsize)&&cfgi(CFG_KILLBADPKT)) {
         return FOP_SKIP;
