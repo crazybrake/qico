@@ -809,14 +809,18 @@ static int M_file(BPS *bp, byte *arg)
     bp->rmtime = ftime;
     bp->rfname = xstrdup( qbasename( fname ));
 
-    for( i = 0, n = 0; i < (int) strlen( fname ); ) {
-        if ( fname[i] == '\\' && tolower( fname[i+1] ) == 'x' ) {
+    /* decode \xHH escapes in place; the result is never longer */
+    for( i = 0, n = 0; fname[i]; ) {
+        if ( fname[i] == '\\' && tolower( fname[i+1] ) == 'x'
+                && isxdigit( (unsigned char) fname[i+2] )
+                && isxdigit( (unsigned char) fname[i+3] )) {
             fname[n++] = hexdcd( fname[i+2], fname[i+3] );
             i += 4;
         } else {
             fname[n++] = fname[i++];
         }
     }
+    fname[n] = '\0';
 
     switch( rxopen( fname, ftime, fsize, &rxfd )) {
     case FOP_ERROR:
