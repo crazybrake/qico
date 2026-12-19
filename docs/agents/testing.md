@@ -1,5 +1,9 @@
 # Tests and the FTN lab
 
+- Portable lab: `tests/lab` (see its README): node and point built from
+  this tree in Docker, binkp and EMSI (Hydra, ZModem, Janus) sessions with
+  files both ways; amd64 and arm64. Run it for each change of a protocol or
+  session file, on codex (amd64) and on an arm64 Mac.
 - Unit tests: `tests/` (cmake, cmocka):
   `cmake -B build -DWITH_TESTS=1 && cmake --build build && ctest --test-dir build`.
 - Session tests run in the FTN lab on host `codex` (user `ftn`,
