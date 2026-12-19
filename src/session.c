@@ -290,7 +290,7 @@ void flkill(flist_t **l, int rc)
 {
     flist_t *l1;
 
-    DEBUG(('S',1,"Kill filelist: list=%.8p, rc=%d",*l,rc));
+    DEBUG(('S',1,"Kill filelist: list=%p, rc=%d",*l,rc));
 
     while( *l ) {
         l1 = *l;
@@ -418,7 +418,7 @@ static int hydra(int originator, int hmod, int rh1)
 
     hydra_init( ( is_ip ? (HOPT_XONXOFF|HOPT_TELENET) : 0 ), originator, hmod );
 
-    DEBUG(('S',1,"file_count: %ld", file_count));
+    DEBUG(('S',1,"file_count: %ld", (long) file_count));
     for( l = fl; l && file_count; l = l->next )
         if ( l->type == IS_REQ ) {
             DEBUG(('S',1,"Transmitting request(s)"));
@@ -442,7 +442,7 @@ static int hydra(int originator, int hmod, int rh1)
         return 1;
     }
 
-    DEBUG(('S',1,"file_count: %ld", file_count));
+    DEBUG(('S',1,"file_count: %ld", (long) file_count));
     if ( rh1 || file_count == 0 ) {
         rc = hydra_send( NULL, NULL );
         file_count -= ( file_count == 0 );
@@ -450,7 +450,7 @@ static int hydra(int originator, int hmod, int rh1)
 
     for( l = fl; l && rc != XFER_ABORT; l = l->next )
         if ( l->sendas ) {
-            DEBUG(('S',1,"file_count: %ld", file_count));
+            DEBUG(('S',1,"file_count: %ld", (long) file_count));
             rc = cfgi( CFG_AUTOTICSKIP ) ? ticskip : 0;
             ticskip = 0;
 
@@ -492,7 +492,7 @@ static int hydra(int originator, int hmod, int rh1)
         return 1;
     }
 
-    DEBUG(('S',1,"file_count: %ld", file_count));
+    DEBUG(('S',1,"file_count: %ld", (long) file_count));
     if ( file_count == 0 && !rh1 ) {
         if ( hydra_send( NULL, NULL ) == XFER_ABORT ) {
             hydra_deinit();
@@ -500,7 +500,7 @@ static int hydra(int originator, int hmod, int rh1)
         }
     }
 
-    DEBUG(('S',1,"file_count: %ld", file_count));
+    DEBUG(('S',1,"file_count: %ld", (long) file_count));
     rc = hydra_send( NULL, NULL );
     hydra_deinit();
     return ( rc == XFER_ABORT );
@@ -545,9 +545,9 @@ void log_rinfo(ninfo_t *e)
         write_log("   date: %02d/%02d/%04d",t->tm_mday,t->tm_mon+1,t->tm_year+1900);
     }
     if(e->holded&&!e->files&&!e->netmail)write_log(" for us: %d%c on hold",
-                SIZES(e->holded),SIZEC(e->holded));
+                (int) SIZES(e->holded),SIZEC(e->holded));
     else if(e->files||e->netmail)write_log(" for us: %d%c mail, %d%c files",
-                                               SIZES(e->netmail),SIZEC(e->netmail),SIZES(e->files),SIZEC(e->files));
+                                               (int) SIZES(e->netmail),SIZEC(e->netmail),(int) SIZES(e->files),SIZEC(e->files));
 }
 
 #define LOG_LOCK_NODE \
@@ -560,7 +560,6 @@ void log_rinfo(ninfo_t *e)
 static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
 {
     int rc, proto, xproto;
-    unsigned long nfiles;
     char *t, *x, pr[3], s[MAX_STRING];
     falist_t *pp = NULL;
     qitem_t *q = NULL;
@@ -652,7 +651,7 @@ static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
                 return S_FAILURE;
             }
 
-        nfiles = rc = 0;
+        rc = 0;
         t = NULL;
 
 
@@ -817,8 +816,8 @@ static int emsisession(int originator, ftnaddr_t *calladdr, int speed)
                     ( calladdr ? ftnaddrtoa( calladdr ) : "unknown" ), NULL, NULL );
     }
 
-    write_log( "we have: %d%c mail, %d%c files", SIZES( totalm ), SIZEC( totalm ),
-               SIZES( totalf ), SIZEC( totalf ));
+    write_log( "we have: %ld%c mail, %ld%c files", (long) SIZES( totalm ), SIZEC( totalm ),
+               (long) SIZES( totalf ), SIZEC( totalf ));
 
     rnode->starttime = time( NULL );
 
@@ -1079,7 +1078,7 @@ int session(int originator, int type, ftnaddr_t *calladdr, int speed)
     IFPerl(perl_end_session( sest, rc ));
 
     write_log( "total: %d:%02d:%02d online, %lu%c sent, %lu%c received",
-               sest/3600, sest % 3600 / 60, sest % 60,
+               (int) (sest/3600), (int) (sest % 3600 / 60), (int) (sest % 60),
                (long) SIZES((long) ( sendf.toff - sendf.stot )), SIZEC( sendf.toff - sendf.stot ),
                (long) SIZES((long) ( recvf.toff - recvf.stot )), SIZEC( recvf.toff - recvf.stot ));
 

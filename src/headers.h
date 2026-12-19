@@ -23,6 +23,7 @@
 #define __HEADERS_H__
 
 #include <config.h>
+#include "qprintf.h"
 
 #ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>

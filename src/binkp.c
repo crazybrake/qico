@@ -130,7 +130,7 @@ static int binkp_init(int to)
     bps->init = 1;
 
     for( p = cfgs( CFG_BINKPOPT ); *p; p++ ) {
-        switch(tolower(*p)) {
+        switch(tolower((unsigned char) *p)) {
         case 'p':					/* Force password digest */
             bps->opt_md |= O_NEED;
 
@@ -197,6 +197,8 @@ static void mkheader(byte *buf, word l)
 }
 
 
+static int msgs(char id, char *str, ...) QPRINTF( 2, 3 );
+
 static int msgs(char id, char *str, ...)
 {
     va_list	args;
@@ -220,7 +222,7 @@ static int msgs(char id, char *str, ...)
 
     mkheader( bps->mqueue[bps->nmsgs].msg, len | 0x8000);
     bps->mqueue[bps->nmsgs].msg[2] = (byte) id;
-    xstrcpy( bps->mqueue[bps->nmsgs].msg + 3, msg_body, len );
+    xstrcpy( (char *) bps->mqueue[bps->nmsgs].msg + 3, msg_body, len );
     bps->mqueue[bps->nmsgs].len += BLK_HDR_SIZE;
 
     if ( bps->opt_cr == O_YES )
@@ -272,7 +274,7 @@ static int file_parse(void *s, char **fn, long *sz, time_t *tm, long *offs)
             *offs = atol( off );
         }
         DEBUG(('B',3,"pars: name=%s, size=%lu, time=%lu, offs=%ld",
-               *fn, *sz, *tm, offs ? *offs : -3l ));
+               *fn, *sz, (unsigned long) *tm, offs ? *offs : -3l ));
         return 1;
     }
     return 0;
@@ -329,14 +331,14 @@ static int M_nul(BPS *bp, byte *arg)
             rnode->speed = spd;
         } else {
             comma = skip_blanks( buf + 4 );
-            while( comma && *comma && isdigit( *comma )) {
+            while( comma && *comma && isdigit((unsigned char) *comma)) {
                 comma++;
             }
             if ( !comma || !*comma ) {
                 rnode->speed = TCP_SPEED;
-            } else if ( tolower( *comma ) == 'k' ) {
+            } else if ( tolower((unsigned char) *comma) == 'k' ) {
                 rnode->speed = spd * 1024;
-            } else if ( tolower( *comma ) == 'm' ) {
+            } else if ( tolower((unsigned char) *comma) == 'm' ) {
                 rnode->speed = spd * 1024 * 1024;
             } else {
                 rnode->speed = TCP_SPEED;
@@ -356,17 +358,17 @@ static int M_nul(BPS *bp, byte *arg)
 
         buf = skip_blanks( buf + 5 );
 
-        if ( isalpha( *buf )) {		/* Skip day of week name "Mon, " */
+        if ( isalpha((unsigned char) *buf)) {		/* Skip day of week name "Mon, " */
             buf = skip_blanks( buf + 5 );
         }
 
         DEBUG(('B',9,"1..... buf '%s'", buf));
-        if ( BMALTL && isdigit( *buf ) && ( isdigit( buf[1] ) || isspace( buf[1] ))) {
+        if ( BMALTL && isdigit((unsigned char) *buf) && ( isdigit((unsigned char) buf[1]) || isspace((unsigned char) buf[1]))) {
             tt.tm_mday = atoi( buf );
             buf = skip_blanks( buf + 2 );
 
             DEBUG(('B',9,"2..... buf '%s'", buf));
-            if ( BMALTL && isalpha( *buf )) {
+            if ( BMALTL && isalpha((unsigned char) *buf)) {
                 buf[3] = '\0';
                 for( gmt = 0; gmt < 12; gmt++ ) {
                     if ( !strncasecmp( month_names[gmt], buf, 3 )) {
@@ -380,7 +382,7 @@ static int M_nul(BPS *bp, byte *arg)
                     buf = skip_blanks( buf + 4 );
 
                     DEBUG(('B',9,"4..... buf '%s'", buf));
-                    if ( BMALTL && isdigit( *buf )) {
+                    if ( BMALTL && isdigit((unsigned char) *buf)) {
                         gmt = atol( buf );
                         if ( errno != ERANGE ) {
                             if ( gmt > 1900 ) {
@@ -417,8 +419,8 @@ static int M_nul(BPS *bp, byte *arg)
                                     while( *n && *n++ != ' ' );
 
                                     DEBUG(('B',9,"A..... n '%s'", n));
-                                    if ( *n && isdigit( n[1] ) && isdigit( n[2] )
-                                            && isdigit( n[3] ) && isdigit( n[4] )) {
+                                    if ( *n && isdigit((unsigned char) n[1]) && isdigit((unsigned char) n[2])
+                                            && isdigit((unsigned char) n[3]) && isdigit((unsigned char) n[4])) {
                                         gmt = ((xN(1) * 10 + xN(2)) * 60 + (xN(3) * 10 + xN(4))) * 60;
                                         if ( *n == '-' ) {
                                             gmt = -gmt;
@@ -455,10 +457,10 @@ static int M_nul(BPS *bp, byte *arg)
         }
     } else if ( !strncmp( buf, "TRF ", 4 )) {
         n = skip_blanks( buf + 4 );
-        if ( n && *n && isdigit( *n )) {
+        if ( n && *n && isdigit((unsigned char) *n)) {
             rnode->netmail = atoi( n );
             n = skip_blanks( strchr( n, ' ' ));
-            if ( n && *n && isdigit( *n )) {
+            if ( n && *n && isdigit((unsigned char) *n)) {
                 rnode->files = atoi( n );
             }
         }
@@ -673,8 +675,8 @@ static int binkp_hsdone(BPS *bp)
     }
 
     log_rinfo( rnode );
-    write_log( "we have: %d%c mail, %d%c files",
-               SIZES( totalm ), SIZEC( totalm ), SIZES( totalf ), SIZEC( totalf ));
+    write_log( "we have: %ld%c mail, %ld%c files",
+               (long) SIZES( totalm ), SIZEC( totalm ), (long) SIZES( totalf ), SIZEC( totalf ));
     rnode->starttime = time( NULL );
     if ( cfgi( CFG_MAXSESSION )) {
         alarm( cci * 60 );
@@ -826,7 +828,7 @@ static int M_file(BPS *bp, byte *arg)
 
     /* decode \xHH escapes in place; the result is never longer */
     for( i = 0, n = 0; fname[i]; ) {
-        if ( fname[i] == '\\' && tolower( fname[i+1] ) == 'x'
+        if ( fname[i] == '\\' && tolower((unsigned char) fname[i+1]) == 'x'
                 && isxdigit( (unsigned char) fname[i+2] )
                 && isxdigit( (unsigned char) fname[i+3] )) {
             fname[n++] = hexdcd( fname[i+2], fname[i+3] );
@@ -896,7 +898,7 @@ static int M_pwd(BPS *bp, byte *arg)
         return 0;
     }
 
-    DEBUG(('B',4,"have_CRAM: %d, have_pwd: %d, rn_pwd: '%s', MD_chal: %.8p", have_CRAM, have_pwd,
+    DEBUG(('B',4,"have_CRAM: %d, have_pwd: %d, rn_pwd: '%s', MD_chal: %p", have_CRAM, have_pwd,
            rnode->pwd, bp->MD_chal));
 
     if ( bp->MD_chal ) {
@@ -1251,8 +1253,8 @@ static int binkp_send(BPS *bp)
             int blksz = MIN( BP_BLKSIZE, sendf.ftot - bp->txpos );
 
             if (( rc = fread( bp->tx_buf + BLK_HDR_SIZE, 1, blksz, txfd )) < 0 ) {
-                sline("Binkp: file read error at pos %lu", bp->txpos);
-                DEBUG(('B',1,"Binkp: file read error at pos %lu", bp->txpos));
+                sline("Binkp: file read error at pos %lu", (unsigned long) bp->txpos);
+                DEBUG(('B',1,"Binkp: file read error at pos %lu", (unsigned long) bp->txpos));
                 txclose( &txfd, FOP_ERROR );
                 bp->send_file = 0;
             } else {
@@ -1290,7 +1292,7 @@ static int binkp_send(BPS *bp)
             }
         }
 
-        DEBUG(('B',3,"sent: rc=%d (%d)",rc,bp->tx_left,CRYPT(bps)));
+        DEBUG(('B',3,"sent: rc=%d (%d)%s",rc,bp->tx_left,CRYPT(bps)));
 
         bp->tx_ptr += rc;
         bp->tx_left -= rc;
@@ -1564,12 +1566,12 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
 
     while ( 1 ) {
 
-        DEBUG(('B',3,"init: %d, send_file: %d, sent_eob: %d, txfd: %.8p, nofiles: %d",
+        DEBUG(('B',3,"init: %d, send_file: %d, sent_eob: %d, txfd: %p, nofiles: %d",
                bps->init, bps->send_file, bps->sent_eob, txfd, bps->nofiles));
 
         if ( !bps->init && !bps->send_file && !bps->sent_eob && !txfd && !bps->nofiles ) {
             DEBUG(('B',2,"finding files"));
-            DEBUG(('B',3,"oflist: %.8p, fl: %.8p", bps->oflist, fl));
+            DEBUG(('B',3,"oflist: %p, fl: %p", bps->oflist, fl));
 
             if ( bps->oflist && bps->oflist != fl ) {
                 bps->oflist = bps->oflist->next;
@@ -1609,7 +1611,7 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
                     sendf.mtime = 0;
                 }
                 msgs( BPM_FILE, "%s %lu %lld %ld", sendf.fname, (long) sendf.ftot,
-                      (long long) sendf.mtime, bps->txpos );
+                      (long long) sendf.mtime, (long) bps->txpos );
 
                 if ( bps->wait_for_get ) {
                     DEBUG(('B',2,"waiting for M_GET"));
@@ -1646,7 +1648,7 @@ int binkpsession(int mode, ftnaddr_t *remaddr)
         rd = TRUE;
         tv.tv_sec = cfgi( CFG_BPTIMEOUT ) > 0 ? cfgi( CFG_BPTIMEOUT ) : BP_TIMEOUT;
         tv.tv_usec = 0;
-        DEBUG(('B',4,"select: r=%d, w=%d, sec=%d, usec=%d", rd, wd, tv.tv_sec, tv.tv_usec));
+        DEBUG(('B',4,"select: r=%d, w=%d, sec=%ld, usec=%ld", rd, wd, (long) tv.tv_sec, (long) tv.tv_usec));
         rc = tty_select( &rd, &wd, &tv );
         bps->saved_errno = errno;
         DEBUG(('B',4,"select done: %d (r=%d, w=%d)",rc, rd, wd));

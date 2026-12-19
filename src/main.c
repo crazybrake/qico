@@ -222,8 +222,8 @@ static void answer_mode(int type)
     TIO tio;
     sts_t sts;
 
-    if ( cfgs( CFG_ROOTDIR ) && ccs[0] ) {
-        chdir( ccs );
+    if ( cfgs( CFG_ROOTDIR ) && ccs[0] && chdir( ccs )) {
+        write_log( "can't chdir to %s: %s", ccs, strerror( errno ));
     }
 
     rnode = xcalloc( 1, sizeof( ninfo_t ));
@@ -342,7 +342,7 @@ int main(int argc, char **argv, char **envp)
             daemon = DM_CALL;
             str = optarg;
             while( str && *str ) {
-                switch( tolower( *str )) {
+                switch( tolower((unsigned char) *str)) {
                 case 'n':
                     call_flags = FC_NORMAL;
                     break;

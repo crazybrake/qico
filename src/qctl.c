@@ -256,7 +256,7 @@ int main(int argc, char **argv,char **envp)
             break;
         case 's':
             action=QR_SEND;
-            flv=toupper(*optarg);
+            flv=toupper((unsigned char) *optarg);
             if(strchr("0123456789:./",flv)) {
                 flv='?';
                 optind--;
@@ -267,7 +267,7 @@ int main(int argc, char **argv,char **envp)
             break;
         case 'p':
             action=QR_POLL;
-            flv=toupper(*optarg);
+            flv=toupper((unsigned char) *optarg);
             if(strchr("0123456789:./",flv)) {
                 flv='?';
                 optind--;
@@ -412,7 +412,10 @@ int main(int argc, char **argv,char **envp)
             lkfs=kfs;
             memset(filename,0,MAX_PATH);
             if(argv[optind][0]!='/') {
-                getcwd(filename, MAX_PATH-1);
+                if(!getcwd(filename, MAX_PATH-1)) {
+                    write_log("can't get current directory: %s. %s skipped",strerror(errno),argv[optind]);
+                    continue;
+                }
                 xstrcat(filename, "/", MAX_PATH);
             }
             xstrcat(filename, argv[optind], MAX_PATH);

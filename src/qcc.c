@@ -264,6 +264,7 @@ void write_log(char *str, ...)
     tim = time( NULL );
     t = localtime( &tim );
     getyx( wlog, y, x );
+    (void) y;
     wattron( wlog, A_BOLD );
     if ( x ) {
         waddch( wlog, '\n' );
@@ -569,6 +570,7 @@ static void logit(char *str,WINDOW *w,int s)
         cu=(slots[s]->lm==slots[s]->lc);
     }
     getyx(w,y,x);
+    (void) y;
     if(cu&&x) {
         waddch(w,'\n');
     }
@@ -1169,7 +1171,7 @@ static void printinfo(char *addr, int what, char *buf)
     int	rc;
     char	*p, *t;
 
-    if ( strchr( "NDICH", toupper( *addr ))) {
+    if ( strchr( "NDICH", toupper((unsigned char) *addr))) {
         addr++;
     } else if( what ) {
         return;
@@ -1811,9 +1813,9 @@ int main(int argc, char **argv, char **envp)
                         break;
                     case 'p':
                         bf=getnode("Create poll for address: ");
-                        if(bf&&strchr("HDNCI",toupper(*bf))&&bf[1]) {
+                        if(bf&&strchr("HDNCI",toupper((unsigned char) *bf))&&bf[1]) {
                             xstrcpy(buf+3,bf+1,64);
-                            buf[4+strlen(buf+3)]=toupper(*bf);
+                            buf[4+strlen(buf+3)]=toupper((unsigned char) *bf);
                             xcmd(buf,QR_POLL,strlen(buf+3)+5);
                         }
                         break;
@@ -1912,7 +1914,7 @@ int main(int argc, char **argv, char **envp)
                                 break;
                             }
                             bf=getnode((ch=='k')?"Kill all files for (addr+'y'): ":"Kill all files for current addr? ('y'=yes, any other=no): ");
-                            if(bf&&tolower(*bf)=='y'&&bf[1]) {
+                            if(bf&&tolower((unsigned char) *bf)=='y'&&bf[1]) {
                                 xstrcpy(buf+3,(ch=='k')?(bf+1):que->addr,64);
                                 xcmd(buf,QR_KILL,strlen(buf+3)+4);
                             }
@@ -1967,7 +1969,7 @@ int main(int argc, char **argv, char **envp)
                             }
                             if(ch=='s') {
                                 bf=getnode("Send file to node: ");
-                                if(!bf||!strchr("HDNCI",toupper(*bf))||!bf[1]) {
+                                if(!bf||!strchr("HDNCI",toupper((unsigned char) *bf))||!bf[1]) {
                                     break;
                                 }
                                 ch=*bf++;

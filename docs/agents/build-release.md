@@ -23,6 +23,25 @@ compiler, make and curses:
 ./configure && make
 ```
 
+Every portable build, and Linux amd64, arm64 and i386 (64-bit `time_t`)
+builds of the tarball, compile with
+`-Wall -Wno-format-truncation -Wno-format-zero-length -Werror` (`WFLAGS` in
+`portable.yml`): a new warning fails CI. Fix the warning, do not turn it
+off. The printf-like functions (`write_log`, `DEBUG`, `sline`, `title`,
+`msgs` and others) carry `QPRINTF` (`src/qprintf.h`), so their formats are
+checked too: cast each argument to the type of its conversion (`%ld` with
+`(long)`, `%lld` with `(long long)` for `time_t` on the wire), as `time_t`,
+`size_t` and `dword` differ between amd64, i386 and macOS. Check i386 with:
+
+```sh
+docker run --rm --platform linux/386 -v "$PWD:/w" -w /w \
+  i386/debian:trixie sh -c 'apt-get update -qq &&
+  apt-get install -y -qq gcc make libncurses-dev >/dev/null &&
+  tar xzf qico-*.tar.gz && cd qico-*/ &&
+  ./configure CPPFLAGS="-D_TIME_BITS=64 -D_FILE_OFFSET_BITS=64" &&
+  make CFLAGS="-O2 -Wall -Wno-format-truncation -Wno-format-zero-length -Werror"'
+```
+
 Version (`debian/ci-version`, written into `debian/changelog` by CI):
 
 | Commit | AC_INIT | Package version |

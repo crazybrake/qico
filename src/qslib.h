@@ -40,6 +40,8 @@
 #ifndef __QSLIB_H__
 #define __QSLIB_H__
 
+#include "qprintf.h"
+
 extern	char progname[];
 extern	char version[];
 extern	char cvsdate[];
@@ -81,7 +83,7 @@ extern	char *infostrs[];
 
 #define SS(str) ((str)?(str):"")
 
-#define XBLANK( str ) ( *(str) && isspace( *(str) ))
+#define XBLANK( str ) ( *(str) && isspace( (unsigned char) *(str) ))
 #define xmalloc(n) _xmalloc((size_t)(n))
 #define xcalloc(n,s) _xcalloc((size_t)(n),(size_t)(s))
 
@@ -112,7 +114,7 @@ char	*wktime_str(const char *);
 #ifndef HAVE_SETPROCTITLE
 
 void	initsetproctitle(int, char **, char **);
-void	setproctitle(const char *, ...);
+void	setproctitle(const char *, ...) QPRINTF( 1, 2 );
 
 #else
 

@@ -199,7 +199,7 @@ int ls_zrecvfinfo(ZFILEINFO *f, int frame, int first)
             /*
             DEBUG(('Z',1,"ls_zrecvfinfo: something strange %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"ls_zrecvfinfo: something strange rc=%ld",rc));
+            DEBUG(('Z',1,"ls_zrecvfinfo: something strange rc=%ld",(long) rc));
             if(rc<0) {
                 return rc;
             }
@@ -211,7 +211,7 @@ int ls_zrecvfinfo(ZFILEINFO *f, int frame, int first)
     /*
     DEBUG(('Z',1,"ls_zrecvfinfo: timeout or something other: %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zrecvfinfo: timeout or something other: rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zrecvfinfo: timeout or something other: rc=%ld",(long) rc));
     return LSZ_TIMEOUT;
 }
 
@@ -222,7 +222,7 @@ int ls_zrecvnewpos(unsigned long oldpos, unsigned long *pos)
     int trys = 0;
     int hlen;
 
-    DEBUG(('Z',1,"ls_zrecvnewpos: will retransmit %d",oldpos));
+    DEBUG(('Z',1,"ls_zrecvnewpos: will retransmit %ld",(long) oldpos));
     do {
         switch((rc=ls_zrecvhdr(ls_rxHdr,&hlen,ls_HeaderTimeout))) {
         case ZDATA:
@@ -249,7 +249,7 @@ int ls_zrecvnewpos(unsigned long oldpos, unsigned long *pos)
             /*
             DEBUG(('Z',1,"ls_zrecvnewpos: something strange %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"ls_zrecvnewpos: something strange rc=%ld",rc));
+            DEBUG(('Z',1,"ls_zrecvnewpos: something strange rc=%ld",(long) rc));
             if(rc<0) {
                 return rc;
             }
@@ -261,7 +261,7 @@ int ls_zrecvnewpos(unsigned long oldpos, unsigned long *pos)
     /*
     DEBUG(('Z',1,"ls_zrecvnewpos: timeout or something strange %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zrecvnewpos: timeout or something strange rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zrecvnewpos: timeout or something strange rc=%ld",(long) rc));
     return LSZ_TIMEOUT;
 }
 
@@ -288,7 +288,7 @@ int ls_zrecvfile(int pos)
             case ZCRCE:
                 needzdata = 1;
             case ZCRCG:
-                DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %d",rc==ZCRCE?'E':'G',len,rxpos));
+                DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %ld",rc==ZCRCE?'E':'G',len,(long) rxpos));
                 rxpos += len;
                 if(len != fwrite(rxbuf,1,len,rxfd)) {
                     return ZFERR;
@@ -301,7 +301,7 @@ int ls_zrecvfile(int pos)
             case ZCRCW:
                 needzdata = 1;
             case ZCRCQ:
-                DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %d",rc==ZCRCW?'W':'Q',len,rxpos));
+                DEBUG(('Z',2,"ls_zrecvfile: ZCRC%c, %d bytes at %ld",rc==ZCRCW?'W':'Q',len,(long) rxpos));
                 rxpos += len;
                 if(len != fwrite(rxbuf,1,len,rxfd)) {
                     return ZFERR;
@@ -325,7 +325,7 @@ int ls_zrecvfile(int pos)
                 needzdata = 1;
                 break;
             default:
-                DEBUG(('Z',1,"ls_zrecvfile: something strange %ld",rc));
+                DEBUG(('Z',1,"ls_zrecvfile: something strange %ld",(long) rc));
                 if(rc<0) {
                     return rc;
                 }
@@ -338,12 +338,12 @@ int ls_zrecvfile(int pos)
                 needzdata = 1;
             }
         } else {		/* We need new position -- ZDATA (and may be ZEOF) */
-            DEBUG(('Z',1,"ls_zrecvfile: want ZDATA/ZEOF at %d",rxpos));
+            DEBUG(('Z',1,"ls_zrecvfile: want ZDATA/ZEOF at %ld",(long) rxpos));
             if((rc=ls_zrecvnewpos(rxpos,&newpos))<0) {
                 return rc;
             }
             if(newpos != rxpos) {
-                DEBUG(('Z',1,"ls_zrecvfile: bad new position %d in %s",newpos,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
+                DEBUG(('Z',1,"ls_zrecvfile: bad new position %ld in %s",(long) newpos,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                 if(ls_rxAttnStr[0]) {
                     PUTSTR(ls_rxAttnStr);
                 }

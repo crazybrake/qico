@@ -315,9 +315,9 @@ static void daemon_evt(int chld,char *buf,int rc,int mode)
         sendrpkt(0,chld,"");
         LCK_NAME(fname,buf+3);
         if((f=fopen(fname,"r"))) {
-            fscanf(f,"%d",&pid);
+            if(fscanf(f,"%d",&pid)!=1) pid=0;
             fclose(f);
-            if(kill(pid,SIGHUP)<0&&errno==ESRCH) {
+            if(pid>0&&kill(pid,SIGHUP)<0&&errno==ESRCH) {
                 lunlink(fname);
             }
         }
@@ -516,8 +516,8 @@ skiprq:
                 write_log("%s not found in nodelist",ftnaddrtoa(&fa));
             }
         } else {
-            sendrpkt( 1, chld, ndl_errors[0 - rc]);
-            write_log(ndl_errors[0 - rc]);
+            sendrpkt( 1, chld, "%s", ndl_errors[0 - rc]);
+            write_log( "%s", ndl_errors[0 - rc] );
         }
     }
     break;
@@ -555,7 +555,7 @@ void daemon_mode()
     time_t t;
     fd_set rfds;
     cls_cl_t *uis,*uit;
-    cls_ln_t *lins,*lnt;
+    cls_ln_t *lins;
     struct timeval tv;
     struct sockaddr sa;
 
@@ -566,8 +566,8 @@ void daemon_mode()
     }
     cls_close( ssock );
 
-    if ( cfgs( CFG_ROOTDIR ) && *ccs ) {
-        chdir(ccs);
+    if ( cfgs( CFG_ROOTDIR ) && *ccs && chdir( ccs )) {
+        write_log( "can't chdir to %s: %s", ccs, strerror( errno ));
     }
 
     if ( detached && getppid() != 1 ) {
@@ -716,7 +716,7 @@ void daemon_mode()
                 DEBUG(('Q',1,"querynl"));
                 rc = nodelist_query( &current->addr, &rnode );
                 if ( rc != 1 && ( rc + NDL_EENTRYNOTFOUND )) {
-                    write_log( ndl_errors[0 - rc] );
+                    write_log( "%s", ndl_errors[0 - rc] );
                 }
                 if(!rnode) {
                     rnode=xcalloc(1,sizeof(ninfo_t));
@@ -937,7 +937,7 @@ nlkil:
                         }
                         if(rc>0) {
                             sa.sa_family=AF_INET;
-                            for(lins=ln,lnt=NULL; lins&&(memcmp(lins->addr,&sa,salen)||FETCH16(buf)!=lins->id); lnt=lins,lins=lins->next);
+                            for(lins=ln; lins&&(memcmp(lins->addr,&sa,salen)||FETCH16(buf)!=lins->id); lins=lins->next);
                             if(!lins) {
                                 cls_ln_t *lt=NULL;
                                 lins=ln;
@@ -974,8 +974,7 @@ nlkil:
                                 lins->emsilen=0;
                                 lins->next=NULL;
                                 /* Append after the last line that survived the
-                                 * cleanup above (lt). lnt, the tail found
-                                 * before it, may have been freed there. */
+                                 * cleanup above (lt). */
                                 if(ln) {
                                     lt->next=lins;
                                 } else {

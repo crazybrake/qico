@@ -141,7 +141,7 @@ int force_call(ftnaddr_t *fa, int line, int flags)
     rc = nodelist_query( fa, &rnode );
 
     if ( rc != 1 ) {
-        write_log( ndl_errors[0 - rc] );
+        write_log( "%s", ndl_errors[0 - rc] );
     }
 
     if ( !rnode ) {

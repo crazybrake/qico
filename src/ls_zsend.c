@@ -93,7 +93,7 @@ int ls_zsendsinit(char *attstr)
             /*
             DEBUG(('Z',1,"ls_zsendsinit: something strange %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"ls_zsendsinit: something strange rc=%ld",rc));
+            DEBUG(('Z',1,"ls_zsendsinit: something strange rc=%ld",(long) rc));
             if(rc<0) {
                 return rc;
             }
@@ -103,7 +103,7 @@ int ls_zsendsinit(char *attstr)
     /*
     DEBUG(('Z',1,"ls_zsendsinit: timeout or something other: %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zsendsinit: timeout or something other: rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zsendsinit: timeout or something other: rc=%ld",(long) rc));
     return rc;
 }
 
@@ -253,7 +253,7 @@ int ls_zinitsender(int protocol, int baud, int window, char *attstr)
             /*
             DEBUG(('Z',1,"ls_zinitsender: something strange %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"ls_zinitsender: something strange rc=%ld",rc));
+            DEBUG(('Z',1,"ls_zinitsender: something strange rc=%ld",(long) rc));
             if(rc<0) {
                 return rc;
             }
@@ -263,7 +263,7 @@ int ls_zinitsender(int protocol, int baud, int window, char *attstr)
     /*
     DEBUG(('Z',1,"ls_zinitsender: timeout or something other: %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zinitsender: timeout or something other: rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zinitsender: timeout or something other: rc=%ld",(long) rc));
     return rc;
 }
 
@@ -283,7 +283,7 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
     int len;
     long sn;
 
-    DEBUG(('Z',1,"ls_zsendfinfo: %s, %d, %d, %d, %d, %d",f->name,f->size,f->mtime,sernum,f->filesleft,f->bytesleft));
+    DEBUG(('Z',1,"ls_zsendfinfo: %s, %ld, %d, %ld, %ld, %ld",f->name,(long) f->size,(int) f->mtime,(long) sernum,(long) f->filesleft,(long) f->bytesleft));
 
     txbuf[0] = '\x00';
     xstrcpy((char *)txbuf,f->name,1024);
@@ -311,7 +311,7 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
         }
         switch((rc=ls_zrecvhdr(ls_rxHdr,&hlen,ls_HeaderTimeout))) {
         case ZRPOS:				/* Ok, he want our file */
-            DEBUG(('Z',2,"ls_zsendfinfo: ZRPOS at %d",ls_fetchlong(ls_rxHdr)));
+            DEBUG(('Z',2,"ls_zsendfinfo: ZRPOS at %ld",(long) ls_fetchlong(ls_rxHdr)));
             *pos = ls_fetchlong(ls_rxHdr);
             return ZRPOS;
         case ZSKIP:		/* Skip */
@@ -319,14 +319,14 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
             /* Check for double-skip protection */
             sn = ls_fetchlong(ls_rxHdr);
             if(ls_SkipGuard && sn && sn == sernum - 1) {	/* Here is skip protection */
-                DEBUG(('Z',1,"ls_zsendfinfo: double-skip protection! for %d, %s (this file: %d, got: %d, ls_SN: %d)",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET],sernum,sn,ls_SerialNum));
+                DEBUG(('Z',1,"ls_zsendfinfo: double-skip protection! for %d, %s (this file: %ld, got: %ld, ls_SN: %d)",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET],(long) sernum,(long) sn,ls_SerialNum));
                 ls_storelong(ls_txHdr,0);
                 if((rc=ls_zsendhhdr(ZNAK,4,ls_txHdr))<0) {
                     return rc;
                 }
                 break;								/* We don't need to skip this file */
             } else if(sn != sernum) {
-                DEBUG(('Z',1,"ls_zsendfinfo: turn off double-skip protection in %d, %s (%d)",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET],sn));
+                DEBUG(('Z',1,"ls_zsendfinfo: turn off double-skip protection in %d, %s (%ld)",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET],(long) sn));
                 ls_SkipGuard = 0;
             }
         /* Fall through */
@@ -335,7 +335,7 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
             DEBUG(('Z',2,"ls_zsendfinfo: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
             return rc;
         case ZCRC:		/* Send CRC to peer */
-            DEBUG(('Z',2,"ls_zsendfinfo: ZCRC for %d bytes",ls_fetchlong(ls_rxHdr)));
+            DEBUG(('Z',2,"ls_zsendfinfo: ZCRC for %ld bytes",(long) ls_fetchlong(ls_rxHdr)));
             len = ls_fetchlong(ls_rxHdr);
             if(!len) {
                 len = f->size;
@@ -372,7 +372,7 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
             /*
             DEBUG(('Z',1,"ls_zsendfinfo: something strange %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"ls_zsendfinfo: something strange rc=%ld",rc));
+            DEBUG(('Z',1,"ls_zsendfinfo: something strange rc=%ld",(long) rc));
             if(rc<0) {
                 return rc;
             }
@@ -382,7 +382,7 @@ int ls_zsendfinfo(ZFILEINFO *f, unsigned long sernum, long *pos)
     /*
     DEBUG(('Z',1,"ls_zsendfinfo: timeout or something other: %ld, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zsendfinfo: timeout or something other: rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zsendfinfo: timeout or something other: rc=%ld",(long) rc));
     return rc;
 }
 
@@ -433,9 +433,15 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
 
     DEBUG(('Z',1,"ls_zsendfile: %s",f->name));
 
-    switch((rc = ls_zsendfinfo(f,sernum,&txpos))) {
+    {
+        long pos = txpos;	/* txpos is volatile, the call takes a long * */
+
+        rc = ls_zsendfinfo(f,sernum,&pos);
+        txpos = pos;
+    }
+    switch(rc) {
     case ZRPOS:		/* Ok, It's OK! */
-        DEBUG(('Z',2,"ls_zsendfile: ZRPOS to %d",txpos));
+        DEBUG(('Z',2,"ls_zsendfile: ZRPOS to %ld",(long) txpos));
         break;
     case ZSKIP:		/* Skip it */
     case ZFERR:		/* Suspend it */
@@ -455,7 +461,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
     }
 
     if(fseek(txfd,txpos,SEEK_SET)) {
-        DEBUG(('Z',1,"ls_zsendfile: Seek to %d error",txpos));
+        DEBUG(('Z',1,"ls_zsendfile: Seek to %ld error",(long) txpos));
         return LSZ_ERROR;
     }
     sendf.soff=txpos;
@@ -477,7 +483,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
         /* We need to send ZDATA if previous frame was ZCRCW
         Also, frame will be ZCRCW, if it is after RPOS */
         if(ZCRCW == frame) {
-            DEBUG(('Z',1,"ls_zsendfile: send ZDATA at %d",txpos));
+            DEBUG(('Z',1,"ls_zsendfile: send ZDATA at %ld",(long) txpos));
             ls_storelong(ls_txHdr,txpos);
             if((rc=ls_zsendbhdr(ZDATA,4,ls_txHdr))<0) {
                 return rc;
@@ -486,12 +492,12 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
         /* Send frame of data */
         bread = fread(txbuf,1,ls_txCurBlockSize,txfd);
         if(bread < 0) {
-            DEBUG(('Z',1,"ls_zsendfile: read error at %d",txpos));
+            DEBUG(('Z',1,"ls_zsendfile: read error at %ld",(long) txpos));
             return LSZ_ERROR;
         }
         /* Select sub-frame type */
         if(bread < ls_txCurBlockSize) {		/* This is last sub-frame -- EOF */
-            DEBUG(('Z',2,"ls_zsendfile: EOF at %d",txpos+bread));
+            DEBUG(('Z',2,"ls_zsendfile: EOF at %ld",(long) (txpos+bread)));
             if(sfStream == mode) {
                 frame = ZCRCE;
             } else {
@@ -514,7 +520,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
                 break;
             }
         }
-        DEBUG(('Z',2,"ls_zsendfile: send at %d",txpos));
+        DEBUG(('Z',2,"ls_zsendfile: send at %ld",(long) txpos));
         if((rc=ls_zsenddata(txbuf,bread,frame))<0) {
             return rc;
         }
@@ -533,7 +539,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
                 DEBUG(('Z',2,"ls_zsendfile: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                 return rc;
             case ZACK:		/* Ok, position ACK */
-                DEBUG(('Z',2,"ls_zsendfile: ACK at %d",ls_fetchlong(ls_rxHdr)));
+                DEBUG(('Z',2,"ls_zsendfile: ACK at %ld",(long) ls_fetchlong(ls_rxHdr)));
                 ls_txLastACK = ls_fetchlong(ls_rxHdr);
                 break;
             case ZRPOS:		/* Repos */
@@ -597,7 +603,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
                     DEBUG(('Z',2,"ls_zsendfile: %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                     return rc;
                 case ZRPOS:		/* Repos */
-                    DEBUG(('Z',2,"ls_zsendfile: ZRPOS after ZEOF",ls_fetchlong(ls_rxHdr)));
+                    DEBUG(('Z',2,"ls_zsendfile: ZRPOS after ZEOF to %ld",(long) ls_fetchlong(ls_rxHdr)));
                     if((rc=ls_zrpos(ls_fetchlong(ls_rxHdr)))<0) {
                         return rc;
                     }
@@ -606,7 +612,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
                 case ZRINIT:	/* OK! */
                     return LSZ_OK;
                 case ZACK:		/* ACK for data -- it lost! */
-                    DEBUG(('Z',2,"ls_zsendfile: ACK after EOF at %d",ls_fetchlong(ls_rxHdr)));
+                    DEBUG(('Z',2,"ls_zsendfile: ACK after EOF at %ld",(long) ls_fetchlong(ls_rxHdr)));
                     ls_txLastACK = ls_fetchlong(ls_rxHdr);
                     break;
                 case ZABORT:	/* Abort transfer */
@@ -636,7 +642,7 @@ int ls_zsendfile(ZFILEINFO *f, unsigned long sernum)
     /*
     DEBUG(('Z',1,"ls_zsendfile: timeout or something else %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zsendfile: timeout or something else rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zsendfile: timeout or something else rc=%ld",(long) rc));
     return rc;
 }
 
@@ -670,7 +676,7 @@ int ls_zdonesender(void)
             /*
             DEBUG(('Z',1,"ls_zdonesender: something strange %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
                                  */
-            DEBUG(('Z',1,"ls_zdonesender: something strange rc=%ld",rc));
+            DEBUG(('Z',1,"ls_zdonesender: something strange rc=%ld",(long) rc));
             if(rc<0) {
                 return rc;
             }
@@ -680,6 +686,6 @@ int ls_zdonesender(void)
     /*
     DEBUG(('Z',1,"ls_zdonesender: timeout or somethin strange %d, %s",rc,LSZ_FRAMETYPES[rc+LSZ_FTOFFSET]));
            */
-    DEBUG(('Z',1,"ls_zdonesender: timeout or somethin strange rc=%ld",rc));
+    DEBUG(('Z',1,"ls_zdonesender: timeout or somethin strange rc=%ld",(long) rc));
     return rc;
 }

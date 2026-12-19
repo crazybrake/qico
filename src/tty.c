@@ -84,13 +84,13 @@
 
 
 #ifdef POSIX_TERMIOS
-static char tio_compilation_type[]="@(#)tty.c compiled with POSIX_TERMIOS";
+const char tio_compilation_type[]="@(#)tty.c compiled with POSIX_TERMIOS";
 #endif
 #ifdef SYSV_TERMIO
-static char tio_compilation_type[]="@(#)tty.c compiled with SYSV_TERMIO";
+const char tio_compilation_type[]="@(#)tty.c compiled with SYSV_TERMIO";
 #endif
 #ifdef BSD_SGTTY
-static char tio_compilation_type[]="@(#)tty.c compiled with BSD_SGTTY";
+const char tio_compilation_type[]="@(#)tty.c compiled with BSD_SGTTY";
 #endif
 
 
@@ -535,9 +535,11 @@ int tty_isfree(const char *port, const char *nodial)
 
     LCK_NAME(lckname, port);
     if (( f = fopen( lckname, "r" ))) {
-        fscanf( f, "%d", &pid );
+        if ( fscanf( f, "%d", &pid ) != 1 ) {
+            pid = 0;
+        }
         fclose( f );
-        if ( pid && kill( pid, 0 ) && ( errno == ESRCH )) {
+        if ( pid > 0 && kill( pid, 0 ) && ( errno == ESRCH )) {
             lunlink( lckname );
             return 1;
         }
@@ -592,8 +594,12 @@ void tty_unlock(const char *port)
 
     LCK_NAME(lckname, p);
     if (( f = fopen( lckname, "r" ))) {
-        fscanf( f, "%ld", &pid );
+        if ( fscanf( f, "%ld", &pid ) != 1 ) {
+            pid = 0;
+        }
         fclose( f );
+    } else {
+        pid = 0;
     }
 
     if ( pid == getpid()) {
@@ -691,7 +697,7 @@ int tty_bufblock(const void *data, size_t nbytes)
     char *nptr = (char *)data;
 
     DEBUG(('T',8,"tty_bufblock: tty_tx_ptr=%d, tty_tx_free=%d, need2buf=%d",
-           tty_tx_ptr,tty_tx_free,nbytes));
+           tty_tx_ptr,tty_tx_free,(int) nbytes));
 
     tty_status = TTY_SUCCESS;
 
@@ -845,19 +851,6 @@ int tty_dcd(int fd)
 
 
 /*
- * Close all FDs >= a specified value
- */
-static void fd_close_all(int startfd)
-{
-    int fdlimit = sysconf(_SC_OPEN_MAX);
-
-    while( startfd < fdlimit ) {
-        close( startfd++ );
-    }
-}
-
-
-/*
  * Make file descriptor stdin/stdout/stderr
  */
 int fd_make_stddev(int fd)
@@ -970,7 +963,7 @@ int tio_get(int fd, TIO *t)
     }
 #endif
     DEBUG(('T',4,"tio_get: c_iflag=%08x, c_oflag=%08x, c_cflag=%08x, c_lflag=%08x",
-           t->c_iflag, t->c_oflag, t->c_cflag, t->c_lflag));
+           (unsigned int) t->c_iflag, (unsigned int) t->c_oflag, (unsigned int) t->c_cflag, (unsigned int) t->c_lflag));
     return OK;
 }
 
@@ -998,7 +991,7 @@ int tio_set(int fd, TIO *t)
     }
 #endif
     DEBUG(('T',4,"tio_set: c_iflag=%08x, c_oflag=%08x, c_cflag=%08x, c_lflag=%08x",
-           t->c_iflag, t->c_oflag, t->c_cflag, t->c_lflag));
+           (unsigned int) t->c_iflag, (unsigned int) t->c_oflag, (unsigned int) t->c_cflag, (unsigned int) t->c_lflag));
     return OK;
 }
 

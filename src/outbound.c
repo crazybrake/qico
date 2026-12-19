@@ -700,7 +700,7 @@ int outbound_unlocknode(const ftnaddr_t *addr, int l)
 
 int outbound_flavor(char fl)
 {
-    switch( tolower( fl )) {
+    switch( tolower((unsigned char) fl)) {
     case 'h':
         return F_HOLD;
     case 'f':

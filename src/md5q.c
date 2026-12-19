@@ -41,7 +41,7 @@ documentation and/or software.
 static void Encode PROTO_LIST
 ((unsigned char *, UINT4 *, unsigned int));
 static void Decode PROTO_LIST
-((UINT4 *, unsigned char *, unsigned int));
+((UINT4 *, const unsigned char *, unsigned int));
 
 static void MD5_memcpy PROTO_LIST ((POINTER, POINTER, unsigned int));
 #else
@@ -83,7 +83,7 @@ static void MD5_memset PROTO_LIST ((POINTER, int, unsigned int));
 #define S43 15
 #define S44 21
 
-static void MD5Transform PROTO_LIST ((UINT4 [4], unsigned char [64]));
+static void MD5Transform PROTO_LIST ((UINT4 [4], const unsigned char [64]));
 
 static unsigned char PADDING[64] = {
     0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -147,7 +147,7 @@ void MD5Init (MD5_CTX *context)
   context.
  */
 /* static */
-void MD5Update (MD5_CTX *context, unsigned char *input, unsigned int inputLen)
+void MD5Update (MD5_CTX *context, const unsigned char *input, unsigned int inputLen)
 {
     unsigned int i, index, partLen;
 
@@ -209,7 +209,7 @@ void MD5Final (unsigned char digest[16], MD5_CTX *context)
 
 /* MD5 basic transformation. Transforms state based on block.
  */
-static void MD5Transform (UINT4 state[4], unsigned char block[64])
+static void MD5Transform (UINT4 state[4], const unsigned char block[64])
 {
     UINT4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
 
@@ -317,7 +317,7 @@ static void Encode (unsigned char *output, UINT4 *input, unsigned int len)
 /* Decodes input (unsigned char) into output (UINT4). Assumes len is
   a multiple of 4.
  */
-static void Decode (UINT4 *output, unsigned char *input, unsigned int len)
+static void Decode (UINT4 *output, const unsigned char *input, unsigned int len)
 {
     unsigned int i, j;
 
@@ -366,9 +366,9 @@ RFC 2104                          HMAC                     February 1997
 */
 
 void
-hmac_md5(unsigned char *text,          /* pointer to data stream */
+hmac_md5(const unsigned char *text,    /* pointer to data stream */
          int text_len,                 /* length of data stream */
-         unsigned char *key,           /* pointer to authentication key */
+         const unsigned char *key,     /* pointer to authentication key */
          int key_len,                  /* length of authentication key */
          md_caddr_t digest)            /* caller digest to be filled in */
 {
@@ -407,8 +407,8 @@ hmac_md5(unsigned char *text,          /* pointer to data stream */
      */
 
     /* start out by storing key in pads */
-    MD5_memcpy( k_ipad, key, key_len);
-    MD5_memcpy( k_opad, key, key_len);
+    MD5_memcpy( k_ipad, (unsigned char *) key, key_len);
+    MD5_memcpy( k_opad, (unsigned char *) key, key_len);
     MD5_memset( k_ipad + key_len, 0, (sizeof k_ipad) - key_len);
     MD5_memset( k_opad + key_len, 0, (sizeof k_opad) - key_len);
 
@@ -484,7 +484,7 @@ unsigned char *md5_challenge(const unsigned char *buf)
             return NULL;
         }
         while( *n && *n++ != '-' );
-        if ( !*n || !isxdigit( *n )) {
+        if ( !*n || !isxdigit((unsigned char) *n)) {
             return NULL;
         }
         count = strspn( n, hexdigitsall );
@@ -511,7 +511,7 @@ char *md5_digest(const char *pwd, const unsigned char *challenge)
     if ( !pwd || !challenge ) {
         return NULL;
     }
-    hmac_md5( challenge + 1, (int) challenge[0], pwd, strlen( pwd ), digest );
+    hmac_md5( challenge + 1, (int) challenge[0], (const unsigned char *) pwd, strlen( pwd ), digest );
     ret = xcalloc( 1, MD5_DIGEST_LEN * 2 + 5 );
     bin2strhex((unsigned char *) ret, digest, MD5_DIGEST_LEN );
 
