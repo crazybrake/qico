@@ -1540,7 +1540,8 @@ int main(int argc, char **argv, char **envp)
 {
     int len,ch,rc;
     struct tm *tt;
-    char buf[4096],*bf,c,*port=NULL,*addr=NULL,*pwd=NULL;
+    int c;
+    char buf[4096],*bf,*port=NULL,*addr=NULL,*pwd=NULL;
     const char *term;
     unsigned char digest[16]= {0};
     fd_set rfds;
