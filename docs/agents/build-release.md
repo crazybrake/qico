@@ -12,6 +12,17 @@ CI: `.github/workflows/debian.yml` builds them in `debian:trixie` (amd64)
 on every push and PR and uploads them as artifacts. A tag `vX.Y.Z` also
 creates a GitHub release with the `.deb` files.
 
+Portable builds: `.github/workflows/portable.yml` makes the source tarball
+on Linux (`autoreconf -fi`, `./configure`, `make distcheck`) and builds
+qico, qctl and qcc from that tarball on macOS (arm64 and x86_64), FreeBSD,
+NetBSD and OpenBSD (VMs of `vmactions`, with `gmake`). The tarball has
+`configure` and the generated parsers, so these systems need only a C
+compiler, make and curses:
+
+```sh
+./configure && make
+```
+
 Version (`debian/ci-version`, written into `debian/changelog` by CI):
 
 | Commit | AC_INIT | Package version |

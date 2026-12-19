@@ -1,0 +1,121 @@
+name: portable
+
+# Builds the source tarball (make dist) on Linux, then builds qico, qctl
+# and qcc from that tarball on macOS, FreeBSD, NetBSD and OpenBSD. The
+# tarball has configure and the generated parsers, so these systems need
+# only a C compiler, make and curses. A tag vX.Y.Z also adds the tarball
+# to the release (see debian.yml).
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            autoconf automake flex bison gawk libncurses-dev >/dev/null
+
+      - uses: actions/checkout@v7
+
+      - name: Tarball
+        run: |
+          autoreconf -fi
+          ./configure
+          make distcheck
+          ls -l qico-*.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qico-dist
+          path: qico-*.tar.gz
+
+  macos:
+    needs: dist
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - name: Build
+        run: |
+          tar xzf qico-*.tar.gz
+          cd qico-*/
+          ./configure
+          make
+          file src/qico src/qctl src/qcc
+          { ./src/qico -h 2>&1 || true; } | head -2
+
+  freebsd:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y gmake
+          run: |
+            set -e
+            tar xzf qico-*.tar.gz
+            cd qico-*/
+            ./configure
+            gmake
+            file src/qico src/qctl src/qcc
+            { ./src/qico -h 2>&1 || true; } | head -2
+
+  netbsd:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          prepare: /usr/sbin/pkg_add gmake
+          run: |
+            set -e
+            tar xzf qico-*.tar.gz
+            cd qico-*/
+            ./configure
+            gmake
+            file src/qico src/qctl src/qcc
+            { ./src/qico -h 2>&1 || true; } | head -2
+
+  openbsd:
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qico-dist
+      - uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg_add gmake
+          run: |
+            set -e
+            tar xzf qico-*.tar.gz
+            cd qico-*/
+            ./configure
+            gmake
+            file src/qico src/qctl src/qcc
+            { ./src/qico -h 2>&1 || true; } | head -2
