@@ -1051,7 +1051,8 @@ static int M_bsy(BPS *bp, byte *arg)
 static int M_get(BPS *bp, byte *arg)
 {
     char	*buf = (char *) arg, *fname;
-    long	fsize, ftime, foffs;
+    long	fsize, foffs;
+    time_t	ftime;
 
     DEBUG(('B',3,"GET %s", buf));
 
@@ -1089,7 +1090,8 @@ static int M_gotskip(BPS *bp, byte *arg)
     char 	*buf = (char *) arg;
     char 	*fname;
     int 	id = *bp->rx_buf;
-    long 	fsize, ftime;
+    long 	fsize;
+    time_t	ftime;
 
     DEBUG(('B',3,"%s %s", mess[id], buf));
 
