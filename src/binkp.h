@@ -133,6 +133,7 @@ struct _BP_SESSION {
     int wait_for_get;		/* In NR mode we sent -1 as file offset
     				   and wait for M_GET */
     int wait_got;
+    int send_eof;	/* one empty data frame: M_GET at the end of the file */
     int wait_addr;		/* Awaiting remote address */
     int sent_eob;
     int recv_eob;

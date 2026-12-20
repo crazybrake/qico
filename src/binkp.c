@@ -1078,17 +1078,31 @@ static int M_get(BPS *bp, byte *arg)
     DEBUG(('B',3,"GET %s", buf));
 
     if ( file_parse( buf, &fname, &fsize, &ftime, &foffs )) {
-        if ( bp->send_file && sendf.fname
+        /* The file may be sent to the end already and wait for M_GOT:
+         * without NR the whole of a small file is in the socket before
+         * the M_GET of a receiver that has a part of it comes back. The
+         * receiver drops the data that came after its M_GET, so send the
+         * file again from the offset it asks. */
+        if (( bp->send_file || ( bp->wait_got && txfd )) && sendf.fname
                 && !strncasecmp( fname,sendf. fname, MAX_PATH)
                 && sendf.mtime == ftime && sendf.ftot == fsize ) {
-            if ( fseeko( txfd, foffs, SEEK_SET ) < 0 ) {
+            if ( foffs < 0 || foffs > sendf.ftot || fseeko( txfd, foffs, SEEK_SET ) < 0 ) {
                 write_log( "can't send file from requested offset" );
                 msgs( BPM_ERR, "Can't send file from requested offset" );
                 txclose( &txfd, FOP_ERROR );
-                bp->send_file = 0;
+                bp->send_file = bp->wait_got = 0;
             } else {
+                if ( bp->wait_got ) {
+                    DEBUG(('B',1,"M_GET for %s after its end: send it again from %ld",
+                           sendf.fname, foffs));
+                    bp->wait_got = 0;
+                    bp->send_file = 1;
+                }
                 sendf.soff = sendf.foff = bp->txpos = foffs;
                 bp->wait_for_get = 0;
+                /* At the end there is no data to send, but the receiver
+                 * waits for a data frame to finish: send an empty one. */
+                bp->send_eof = ( foffs == sendf.ftot );
                 msgs( BPM_FILE, "%s %lu %lld %lu", sendf.fname, (long) sendf.ftot,
                       (long long) sendf.mtime, (long) foffs );
             }
@@ -1259,7 +1273,8 @@ static int binkp_send(BPS *bp)
                 bp->send_file = 0;
             } else {
                 DEBUG(('B',2,"read %d bytes of %d (data)", rc, blksz));
-                if ( rc ) {
+                if ( rc || bp->send_eof ) {
+                    bp->send_eof = 0;
                     mkheader( bp->tx_buf, rc );
                     if ( bp->opt_cr == O_YES ) {
                         encrypt_buf( (void *) bp->tx_buf, (size_t) (rc + BLK_HDR_SIZE), bp->keys_out );
