@@ -9,6 +9,14 @@ merged.
   outbound; M_SKIP on receive). Sending them needs 64-bit sizes and offsets
   in `sendf`/`recvf` (`src/qcconst.h`), every protocol and the qcc IPC
   (`FETCH32`).
+- binkp without NR: an `M_GET` that comes after a small file is sent to the
+  end ("got M_GET for unknown file") was ignored, so the session hung until
+  the timeout, each time again; seen with binkd 1.1a-115 links that keep a
+  partial file. Fix in PR #34.
+- qcc hangup (`h`) does not end a binkp or other IP session: qcc sends
+  `QR_HANGUP` only to the session over UDP, and the session reads it at the
+  top of its loop, while it waits in `select()` on the link socket for up
+  to `bptimeout`.
 
 ## Fixed (in master since 2026-12-18)
 
