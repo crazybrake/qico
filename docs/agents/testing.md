@@ -8,6 +8,6 @@
   build that 2:5030/87 ran before, and on the original i386 0.57.1xe
   packages (a reference image, not in this tree), in all four pairs
   (new/new, old/new, new/old, old/old). Older peers must keep working.
-- Compile checks of glasslike (`.github/workflows/compile-check.yml` and
-  the Debian and NetBSD workflows) run on each push of this master too.
+- Builds on other systems: `portable.yml` on each push (see
+  `build-release.md`).
 - qico rereads its config on `qctl -R` or SIGHUP; no restart needed.

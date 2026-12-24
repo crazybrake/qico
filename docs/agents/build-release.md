@@ -12,10 +12,18 @@ CI: `.github/workflows/debian.yml` builds them in `debian:trixie` (amd64)
 on every push and PR and uploads them as artifacts. A tag `vX.Y.Z` also
 creates a GitHub release with the `.deb` files.
 
-Other builds come from glasslike/qico:
-`.github/workflows/compile-check.yml`, `debian-12.yml`, `debian-13.yml` and
-`netbsd.yml` with their scripts in `.github/scripts/`, and `BUILD.md`. Do
-not change them here; send changes to `glasslike/qico`.
+Portable builds: `.github/workflows/portable.yml` makes the source tarball
+on Linux (`autoreconf -fi`, `./configure`, `make distcheck`) and builds
+qico, qctl and qcc from that tarball on macOS (arm64 and x86_64), FreeBSD,
+NetBSD and OpenBSD, and on Linux amd64, arm64 and i386 (64-bit `time_t`),
+on each push and PR. It compiles with `-Wall` but without `-Werror`: the
+code is `glasslike/dev`, so a warning is shown in the log and fixed by a PR
+to `glasslike/qico`, not here.
+
+The workflows of glasslike (`compile-check.yml`, `debian-12.yml`,
+`debian-13.yml`, `netbsd.yml`, scripts in `.github/scripts/`) run only by
+hand (`workflow_dispatch`) or on a release. Do not change them here; send
+changes to `glasslike/qico`.
 
 Version (`debian/ci-version`, written into `debian/changelog` by CI):
 
