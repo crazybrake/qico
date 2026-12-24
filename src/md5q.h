@@ -45,12 +45,18 @@ documentation and/or software.
 /* PROTOTYPES should be set to one if and only if the compiler supports
   function argument prototyping.
 
-  The following makes PROTOTYPES default to 1 if it has not already
-  been defined with C compiler flags: each C89 compiler has prototypes,
-  and C23 reads an empty list "()" as "no arguments".
+  Default to 1 on any ISO C compiler (__STDC__). RSAREF originally
+  defaulted this to 0, which expands PROTO_LIST to an empty () list.
+  Since C23, `void f()` means "no arguments" (not "unspecified"), so
+  GCC 15+ / Fedora reject MD5Transform(state, block) against that
+  declaration. Pre-ANSI compilers still get the old empty list.
  */
 #ifndef PROTOTYPES
-#define PROTOTYPES 1
+# ifdef __STDC__
+#  define PROTOTYPES 1
+# else
+#  define PROTOTYPES 0
+# endif
 #endif
 
 /* POINTER defines a generic pointer type */
@@ -63,7 +69,12 @@ typedef UINT16 UINT2;
 typedef unsigned short int UINT2;
 #endif
 
-/* UINT4 defines a four byte word */
+/* UINT4 defines a four byte word.
+ *
+ * Historical bug: this used "#ifdef UINT16" while typedef'ing UINT32, which
+ * broke MD5 / BinkP CRAM on 64-bit hosts (wrong word size). Use UINT32 when
+ * available, otherwise a 32-bit int, else unsigned long.
+ */
 #ifdef UINT32
 typedef UINT32 UINT4;
 #elif SIZEOF_INT==4

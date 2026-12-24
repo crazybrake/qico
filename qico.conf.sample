@@ -31,8 +31,14 @@
 #   flags $(bar)lala $(foo)         -- main goal: use defines in keywords.
 # now value of keyword 'flags' become 'test-lala test'.
 #
-# keywords marked as '(required)' must be defined but keywords marked
-# as '(required for modem)' required only for non-ip calls (ex. modem).
+# keywords marked as '(required)' must be defined.
+# keywords marked as '(required for modem)' are required only when at
+# least one `port' line is set (that is the switch for outbound analog:
+# the daemon then uses tty_findport and Hayes chat). Only `modemconnect'
+# is enforced then; the other modem strings classify replies but a
+# NULL list is skipped. Omit every `port' line to disable origination
+# on a serial modem; IP/BinkP via subst hosts still works. Incoming
+# analog (mgetty/getty + qico -a) does not use `port'.
 # keywords marked as '(nonif)' can't be defined inside if-expressions.
 #
 ###############################################################################
@@ -132,6 +138,7 @@
 $spool		/var/spool/ftn
 $logz		/var/log/ftn
 $conf		/etc/ftn
+$binz		/usr/bin
 
 
 ###############################################################################
@@ -140,13 +147,24 @@ $conf		/etc/ftn
 # your addresses, first will be used as primary and its zone and net will be
 # used as default (required).
 ;address	1:2345/7845
-;address 	111:222/44@leftnet
+;address 	111:222/44@othernet
 
-# default domain name
-domain		fidonet.org
+# default FTN domain for 5D addresses (not the internet DNS suffix)
+domain		fidonet
+
+# Internet DNS suffix for fN.nN.zZ.<root> when there is no INA/IBN host
+# (same as binkd `root-domain'). Optional: if omitted, qico uses binkp.net
+# — the suffix already compiled in. Set it only if that zone ever moves.
+;rootdomain	binkp.net
 
 # include passwords file
 include		$(conf)/qico.passwd
+
+# Shared AKA (binkd-compatible): tosser packs netmail to the shared address;
+# qico fans that mail out to each member (queue/poll), and on a session with
+# a member rewrites .pkt destination/password to that link.
+# Example: share 2:999/999 2:203/0 2:292/854
+;share		2:999/999 2:203/0 2:292/854
 
 ###############################################################################
 ### paths and filenames #######################################################
@@ -218,16 +236,45 @@ estimatedtime	no
 # (required)(nonif)
 nlpath		$(spool)/nl
 
-# Node- and point lists. zone can be specified if omitted in list.
+# Nodelists. zone can be specified if omitted in list.
 # The lists order is important: specify most actual list first.
+# IP calls read FTS-5001 flags from the list (INA, IBN, IFC, IRD);
+# see `rootdomain' and qico.substs.sample for host priority.
+# There is no reason adding a pointlist (z2pnt / PNT*). 
+# Outbound to points is not implemented; Boss,z:n/f only names the points below it. 
+# The boss node is already in the nodelist — a pointlist is not needed to call it.
 #
 # (required)(nonif)
 ;nodelist	$(spool)/files/NET5030.999 2
-;nodelist	$(spool)/files/PNT5030.999
 nodelist	nodelist.999
 
 # Check for `listed' all addresses of remote or only one (any).
 needalllisted	no
+
+# Where a presented address counts as listed (`if listed', FREQ
+# SystemStatus, /LST in the log). This is not the protected flag:
+# a password of "-" is still a declaration, and `if protected'
+# stays the password check.
+#
+#   in_nodelist  the compiled nodelist only. Default, same as before
+#                this keyword existed. No nodelist, or an index that
+#                cannot be opened: nobody is listed. The index is not
+#                compiled just for this check.
+#   in_configs   declared in this config: a `password' line or a
+#                `subst' line for that exact z:n/f.p. A boss line
+#                does not cover a point. filebox and share do not
+#                count. The nodelist is not opened, so this still
+#                works when no list is configured.
+#   in_either    listed when either source matches. A missing or
+#                unconfigured nodelist does not hide a config hit
+#                and does not start a compile.
+#
+# needalllisted applies on top of that test. EMSI always uses this.
+# BinkP uses it too, unless binkplisted is set to no. The value is
+# read once, before the listed flag is set: `if listed' cannot
+# choose listedfrom for that check. tcp,
+# inbound and protected already can.
+listedfrom	in_nodelist
 
 # ASO and/or BSO outbound path
 #
@@ -241,10 +288,25 @@ bsooutbound	$(spool)/outbound
 # (nonif)
 qstoutbound	$(spool)/qstoutb
 
+# Remove leftover .bsy/.csy files. These flags mean "this node is
+# busy". Off when the line is omitted, or when the value is 0.
+# On the next check of that node, a flag older than this time is
+# deleted. This clears a flag left after a crash or a hard reboot,
+# an empty flag, and a flag whose PID now belongs to another
+# process. A dead PID is still removed at once, without waiting.
+# A running session updates the time of its own flags about once
+# a minute, so set this in hours. A few minutes is too short: the
+# flag of a live session can be removed while it waits on the line.
+# A bare number is seconds. Suffix s, m, h or d is allowed
+# (12h is 12 hours).
+#
+# (nonif)
+;kill-old-bsy	12h
+
 # unprotected inbound
 #
 # (required)
-inbound		$(spool)/inbound/unknown
+inbound		$(spool)/inbound/unprotected
 
 # protected inbound (you can add also listed, personal and other inbounds)
 if protected | outbound
@@ -255,8 +317,19 @@ endif
 # if <nodial>.tcpip file exists we won't "call" via tcp/ip.
 nodial		/etc/nodial
 
-# history file
-history		$(logz)/history
+# Native CSV-like session history file.
+# Optional. Independent of `binlog'.
+;history	$(logz)/history
+
+# Binary session log, T-Hist format version 3:
+# https://github.com/klug378/T-Hist/blob/main/FORMATS.md
+# Independent of `history'. Optional for qcc: when built with
+# binlog support, qcc shows today's sessions from this file and
+# picks up new ones as they are appended.
+# (run qcc -B <binlog-path>, and l/L on the master window).
+# This path must not be the text history file.
+# Omit the keyword to disable.
+binlog		$(logz)/qico-binlog
 
 # personal fileboxes
 ;filebox 	1:2345/999	$(spool)/fbox/uplink
@@ -282,7 +355,8 @@ history		$(logz)/history
 pidfile		/var/run/qico.pid
 
 
-# lock directory path (required for modem)
+# lock directory path (UUCP-style LCK.. files for serial devices).
+# default: /tmp. Only used when `port' is set; IP sessions ignore it.
 lockdir		/var/lock
 
 # created directories permissions
@@ -312,7 +386,9 @@ defperm		0644
 ### modem and dialing parameters ##############################################
 ###############################################################################
 # modem ports (one at a line) in form <device>[:speed]
-# (default speed is 9600) (required for modem)
+# (default speed is 9600). This keyword is the outbound-modem switch:
+# if it is present, modemconnect must be set too.
+# Comment out every `port' line for an IP-only mailer.
 port		ttyS1:115200
 ;port		ttyS2
 
@@ -324,11 +400,15 @@ dialdelta	30
 # outbound rescan period (in seconds)
 rescanperiod	30
 
-# Long rescan. Each 'longrescan' time the rescanning of ?lo files is forced.
+# Long rescan. Each 'longrescan' scan, ?lo files and fileboxes are
+# read again and every listed file is counted. Off when the line is
+# omitted, or when the value is 0: a scan then keeps the saved sizes
+# until the file or directory time changes.
 ;longrescan	4
 
 # phone translations, `=' means all other phones - must be last translation,
-# because first matching translation will be used (required for modem)
+# because first matching translation will be used. Optional: if omitted,
+# nodelist numbers are dialled unchanged. Typical for local PSTN prefixes.
 phonetr		7-095-
 phonetr		7-	8W-
 phonetr		=	8W10-
@@ -342,18 +422,18 @@ cancall		CM
 # RS232 status lines, thus it is optional and off by default!
 ;modemcheckdsr	yes
 
-# modem connect strings (required for modem)
+# modem connect strings (required for modem: matched after ATD)
 modemconnect    CONNECT
 
-# modem ok strings (required for modem)
+# modem ok strings (AT/reset/alive; optional, NULL list is skipped)
 modemok		OK
 
-# modem error strings (required for modem)
+# modem error strings (optional; without them NO CARRIER waits for timeout)
 modemerror	ERROR
 modemerror	NO CARRIER
 modemerror	NO ANSWER
 
-# modem busy strings (required for modem)
+# modem busy strings (optional; without them BUSY waits for timeout)
 modembusy	BUSY
 modembusy	RING
 
@@ -448,9 +528,10 @@ waitcarrier	60
 hstimeout	60
 
 # binkp: end the session when nothing at all comes from the remote and
-# nothing can be sent for this many seconds (default 300). Some networks
-# freeze a TCP connection in the middle of a file; the next session
-# resumes it, so a shorter timeout (60) gets the file sooner.
+# nothing can be sent for this many seconds (default 300). 0 uses the
+# default. Some networks freeze a TCP connection in the middle of a
+# file; the next session resumes it, so a shorter timeout (60) gets
+# the file sooner.
 ;bptimeout	60
 
 ###############################################################################
@@ -473,11 +554,19 @@ flags		qico team
 ;version	2000
 ;osname		Windows95
 
+# Which uname() fields go into the auto-detected OS ident (the global
+# osname). Token order does not matter. Default is all three, producing
+# sysname-release (machine), e.g. Linux-6.1.0-18-amd64 (x86_64).
+;osnametemplate	sysname release machine
+;osnametemplate	sysname
+
 # client/server port. default is 60178.
 # can be use number or service from /etc/services. (nonif)
 ;server		qicoui
 # address the client/server port listens on (qcc, qctl). default: all
-# addresses. 127.0.0.1 keeps it local; then serverpwd can be left out.
+# addresses. 127.0.0.1 keeps it local. qcc and qctl still connect to
+# localhost unless -a is given. On loopback, serverpwd can be left out
+# if local users are trusted.
 ;serveraddr	127.0.0.1
 
 # password for clients auth.
@@ -527,15 +616,35 @@ protorder	HJDZ1C
 # make sure you have properly working DNS.
 ;resolvehostname	yes
 
-# Binkp options:
-# M - MD5 authentication
-# C - Crypt traffic
-# R - Not-Reliable mode
-# D - No-Dupes mode (currently not supported)
-# B - MultiBatch mode
-# P - Disable plain authentication
-# T - Chat enable
+# Binkp options. Omitted, the default is MB: CRAM-MD5 is offered
+# and a plaintext password is still accepted. Letters may be separated
+# by spaces. Case does not matter. An unknown letter is logged and skipped.
+# Leaving a letter out stops our offer of that mode. MD5, CRYPT and CHAT
+# then stay off, and P is our own ban on a clear password. The peer can
+# still turn on ND, NR and MB: an answer enters ND when the caller sends
+# ND without NDA, NR follows that or the peer's OPT NR, and a binkp/1.1
+# session uses MB without B. An outgoing call always sends NDA.
+# M - MD5 authentication. A clear password is still accepted.
+# C - Crypt traffic. Used only together with a password and MD5.
+# R - Not-Reliable mode on our own call. An answer does not advertise
+#     NR; the caller's OPT NR is what turns the session non-reliable.
+# D - No-Dupes mode. NR is requested with it: ND implies NR, and a
+#     partial from a dropped batch is resumed from the bytes already
+#     received. The session still stays reliable when the peer offers
+#     neither ND nor NDA.
+# B - MultiBatch mode. A binkp/1.1 peer still gets MB without this.
+# P - Disable plain authentication on an answer and on our own call.
+#     Without P a peer that offers no CRAM challenge still gets the
+#     password in clear. P includes M.
+# T - Chat enable. Chat runs only when the peer also offers it.
 binkpopt	MRBCT
+
+# Apply the `listed' check on BinkP sessions (default yes).
+# EMSI always does this. BinkP used to skip it; `binkplisted no'
+# restores that. When yes, O_LST is set from `listedfrom' and
+# needalllisted, so `if listed', FREQ listed status and /LST in
+# the options log work the same as on EMSI.
+;binkplisted	no
 
 # HTTP(S) proxy.
 # format: proxy host[:port] [login [password]]
@@ -651,12 +760,6 @@ realmincps	yes
 # Kill partially received *.pkt's.
 ;killbadpkt	yes
 
-# Busy flags (.bsy, .csy) without a pid (zero-sized, as tossers and
-# other BSO software write them) older than this many seconds are
-# removed as stale. 0 keeps them forever (old behaviour). Like binkd's
-# kill-old-bsy.
-;killoldbsy	43200
-
 # Remove empty longfileboxes.
 ;rmboxes	no
 
@@ -737,13 +840,22 @@ include		$(conf)/qico.substs
 ###############################################################################
 ### external processes ########################################################
 ###############################################################################
+
+# NB! aftermail/aftersession forks the toss script and does not wait for it.
+# On a short-lived systemd answer unit (qico-binkp@.service, qico-ifc@.service)
+# the session process exits right after the fork, and the default KillMode
+# then kills the whole control group, including toss. The log line
+# "starting …/toss" is written before the fork, so it does not prove toss ran.
+# Set KillMode=process on those units so only the session process is stopped.
+# Take examples of units from /systemd folder of this repo.
+
 # format: <progname> <address> <I|O> <0|1>
 # executed after session (see samples in ./stuff)
-;aftersession	/usr/local/bin/tossing
+;aftersession	$(binz)/tossing
 
 # format: <progname> <address> <I|O> <0|1>
 # executed after session with received files
-;aftermail	/usr/local/bin/up
+aftermail  $(binz)/toss
 
 # format: <progname> <address>
 # executed after chat open by remote side (see samples in ./stuff)
@@ -792,6 +904,13 @@ include		$(conf)/qico.substs
 
 # Binkp without session timeout
 ;if binkp: maxsession 0
+
+# refuse the session after the handshake, before any file.
+# abortsession is legal only inside if, and a reason is required.
+# the reason is the rest of the line: one word, or several words
+# separated by spaces.
+#   if <condition> : abortsession <reason text>
+;if address 2:203/910.1 : abortsession session refused
 
 # only send, if free space less 1Mb
 ;if sfree < 1024 $(spool)

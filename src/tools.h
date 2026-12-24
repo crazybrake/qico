@@ -29,8 +29,6 @@
 #ifndef __TOOLS_H__
 #define __TOOLS_H__
 
-#include "qprintf.h"
-
 #define EXT_OK		0
 #define EXT_DID_WORK	1
 #define EXT_YOURSELF	2
@@ -47,23 +45,36 @@
 #define C_OCT     10
 
 typedef struct _cfgitem_t {
-    slist_t			*condition;
-    union {
-        int		v_int;
-        char		*v_char;
-        falist_t	*v_al;
-        faslist_t	*v_fasl;
-        slist_t		*v_sl;
-    } value;
-    struct _cfgitem_t	*next;
+	slist_t			*condition;
+	union {
+		int		v_int;
+		char		*v_char;
+		falist_t	*v_al;
+		faslist_t	*v_fasl;
+		slist_t		*v_sl;
+	} value;
+	struct _cfgitem_t	*next;
 } cfgitem_t;
 
 typedef struct {
-    char		*keyword;
-    int		type, flags;
-    cfgitem_t	*items;
-    char		*def_val;
+	char		*keyword;
+	int		type, flags;
+	cfgitem_t	*items;
+	char		*def_val;
 } cfgstr_t;
+
+/*
+ * configtab[].flags: static bits come from qconf.x and must survive
+ * killconfig(). Wiping them made every reload forget which keywords
+ * are required, so a missing `address' passed readconfig() and then
+ * SIGSEGV'd on cfgal()->addr. The seen bits are parse-time only.
+ */
+#define CFG_F_REQUIRED	0x01	/* must appear at top level */
+#define CFG_F_NOIF	0x02	/* cannot be used inside if-expression */
+#define CFG_F_SEEN_IF	0x04	/* runtime: seen inside an if-expression */
+#define CFG_F_SEEN	0x08	/* runtime: seen at top level */
+#define CFG_F_IFONLY	0x10	/* rejected at top level; only inside if */
+#define CFG_F_STATIC	(CFG_F_REQUIRED | CFG_F_NOIF | CFG_F_IFONLY)
 
 extern	char *sigs[];
 
@@ -87,7 +98,7 @@ int	mkdirs(char *);
 void	rmdirs(char *);
 int	qalphasort(const void *, const void *);
 int	qscandir(const char *, char ***, int,
-             int (*)(const char *), int (*)(const void *, const void *));
+		int (*)(const char *), int (*)(const void *, const void *));
 int	fmatchcase(const char *, char ***);
 char	*fnc(char *);
 int	isdos83name(char *);
@@ -118,13 +129,17 @@ extern	void (*log_callback)(const char *str);
 
 int	log_init(const char *, const char *);
 void	vwrite_log(const char *, int);
-void	write_log(const char *, ...) QPRINTF( 1, 2 );
+void	write_log(const char *, ...);
+/* Remember write_log() lines while a config is being read, then
+ * append that copy to masterlog if the read fails. See log.c. */
+void	log_config_errors(int);
+void	log_config_errors_flush(const char *);
 
 #ifdef NEED_DEBUG
 extern	int facilities_levels[256];
 
 void	parse_log_levels(void);
-void	write_debug_log(unsigned char, int, const char *, ...) QPRINTF( 3, 4 );
+void	write_debug_log(unsigned char, int, const char *, ...);
 
 #ifdef __GNUC__
 #define DEBUG(all) __DEBUG all
@@ -150,7 +165,8 @@ void		stopit(int);
 /* daemon.c */
 void	daemon_mode(void);
 
-/* flagexp.y */
+/* flagexp.y / flaglex.l */
 int	flagexp(slist_t *, int);
+void	flaglex_reset(void);
 
 #endif

@@ -5,12 +5,15 @@
 #                       -> X.Y.Z~gitN.SHA-1  (sorts before release X.Y.Z)
 #   other commits, AC_INIT still equal to the last tag
 #                       -> X.Y.Z+gitN.SHA-1  (sorts after release X.Y.Z)
-# X.Y.Z is the version in AC_INIT of configure.ac, N the number of
+# X.Y.Z is the version in AC_INIT of configure.ac (without -dev), N the number of
 # commits since the last v* tag, SHA the short hash.
 set -eu
 cd "$(dirname "$0")/.."
 ver=$(sed -n 's/^AC_INIT(\[qico\],\[\([^]]*\)\].*/\1/p' configure.ac)
 [ -n "$ver" ] || { echo "ci-version: no AC_INIT version" >&2; exit 1; }
+# glasslike/qico opens a version as X.Y.Z-dev: build it as X.Y.Z, which
+# is raised past the last tag, so it gets "~" and sorts before X.Y.Z
+ver=${ver%-dev}
 tag=$(git tag --points-at HEAD --list 'v[0-9]*' | head -1)
 if [ -n "$tag" ]; then
   if [ "${tag#v}" != "$ver" ]; then

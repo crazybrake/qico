@@ -23,7 +23,6 @@
 #define __HEADERS_H__
 
 #include <config.h>
-#include "qprintf.h"
 
 #ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>
@@ -112,5 +111,6 @@
 #include "qconf.h"
 #include "qipc.h"
 #include "timer.h"
+#include "share.h"
 
 #endif /* __HEADERS_H */

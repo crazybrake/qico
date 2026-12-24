@@ -2,7 +2,6 @@ Makefile
 Makefile.in
 aclocal.m4
 autom4te.cache
-compile
 configure
 config.cache
 config.h
@@ -17,16 +16,3 @@ missing
 depcomp
 qico*.tar.*
 new
-f87-passwd
-state/
-
-# autoreconf -fi adds these
-config.guess
-config.sub
-ylwrap
-*~
-
-# bison and flex make these; make dist puts them in the tarball
-src/flagexp.c
-src/flagexp.h
-src/flaglex.c
