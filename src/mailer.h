@@ -91,15 +91,25 @@ int	zmodem_senddone(void);
 
 /* emsi.c */
 void	emsi_makedat(ftnaddr_t *, unsigned long, unsigned long,
-                     int, char *, falist_t *, int);
+		int, char *, falist_t *, int);
 int	emsi_init(int);
 int	emsi_send(void);
 int	emsi_recv(int, ninfo_t *);
 
 
 /* protfm.c */
+void	prot_ftime_utc(int);
+void	prot_files_reset(void);
+int	prot_files_rcvd(void);
+int	prot_files_sent(void);
 int	rxopen(char *, time_t, off_t, FILE **);
+void	rx_log_start(void);
 int	rxclose(FILE **, int);
+int	rx_tmp_done(const char *, off_t, time_t);
+int	rxpark(FILE **);
+int	rxhold_name(const char *, time_t, off_t);
+int	rxunpark(void);
+void	rxpark_drop(void);
 FILE	*txopen(char *, char *);
 int	txclose(FILE **, int);
 void	log_rinfo(ninfo_t *);
@@ -133,6 +143,30 @@ extern	int (*receive_callback)(char *);
 int	receivecb(char *);
 void	makeflist(flist_t **, ftnaddr_t *, int);
 void	flkill(flist_t **, int);
+/*
+ * Non-empty abortsession text for this session, or NULL.
+ * Call only after the remote address list, the password bit and
+ * the listed bit are set: `if address', `if protected' and
+ * `if listed' are then the same tests maxsession sees.
+ * Empty and whitespace-only values do not abort. The pointer is
+ * a sanitized copy (no controls, bounded) valid until the next call.
+ */
+char	*session_abort_text(void);
+/*
+ * Address this session is known by in the log, history, binlog,
+ * window title and session hooks. An outbound session is named by
+ * the address we dialed, whether or not the remote presented it
+ * (binkd's state->to). The handshake still fails when that address
+ * is absent from the remote list; only the name of the failed
+ * attempt stays the dialed one. A `share' address is the exception:
+ * the handshake appends it for failover mail, so a call placed to
+ * the shared AKA is named by the first presented address that is
+ * not shared. Inbound has no dialed address and uses that same
+ * first real address. No address at all: NULL. Does not reorder
+ * rnode->addrs. Packet rewrite, file-request replies and
+ * holdonsuccess are unchanged.
+ */
+const ftnaddr_t	*session_id_addr(const ftnaddr_t *calladdr);
 void	flexecute(flist_t *);
 void	addflist(flist_t **, char *, char *, char, off_t, FILE *, int);
 void	simulate_send(ftnaddr_t *);

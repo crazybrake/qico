@@ -42,7 +42,11 @@
 
 
 
-/* messages */
+/* BinkP M_ command ids. Anonymous enum on purpose: `enum { ... } bp_msg;`
+ * used to define a dummy global in every TU that includes this header
+ * (binkp.c, protfm.c, session.c). That fails to link under GCC 10+
+ * -fno-common. We still pass -fcommon for other legacy commons; this
+ * just stops adding one. Constants BPM_* are unchanged. */
 enum {
     BPM_NONE = 99,		/* No available data */
     BPM_DATA = 98,		/* Binary data */
@@ -93,7 +97,8 @@ struct _BP_SESSION {
 
     word mib;			/* Messages In Batch (MIB 3 :) */
 
-    int init;			/* Init state (handshake) */
+    int init;			/* 1 = handshake, 0 = transfer (after M_PWD/M_OK) */
+    int got_adr;		/* Remote M_ADR already accepted; a second is rejected */
     int rc;			/* Return code */
     int error;			/* I/O error flag */
     int saved_errno;		/* what went wrong */
@@ -121,23 +126,28 @@ struct _BP_SESSION {
     size_t rxpos;		/* Receiving file pos */
 
     flist_t *oflist;		/* List of files to transmit */
-
+    
     char *rfname;		/* Receiving file name */
-    time_t rmtime;		/* ... mtime */
+    char *rftime;		/* Time token echoed in M_GET/M_GOT/M_SKIP */
+    time_t rmtime;		/* Mtime stored on the received file */
+    int rpt_cnt;		/* Consecutive offers of one name and size */
+    long rpt_size;		/* Size counted in rpt_cnt */
 
     int ticskip;
     int nofiles;
     int cls;
     sts_t ostatus;
 
-    int wait_for_get;		/* In NR mode we sent -1 as file offset
+    int wait_for_get;		/* In NR mode we sent -1 as file offset 
     				   and wait for M_GET */
+    int send_eof;		/* Send one zero-length data frame */
+    int nd_stat;		/* Offering saved ND status, no local file */
+    int nd_stat_sent;		/* Status already offered in this session */
     int wait_got;
-    int send_eof;	/* one empty data frame: M_GET at the end of the file */
     int wait_addr;		/* Awaiting remote address */
     int sent_eob;
     int recv_eob;
-    int delay_eob;		/* Delay sending M_EOB message until
+    int delay_eob;		/* Delay sending M_EOB message until 
     				   remote's one if remote is binkp/1.0 and
     				   pretends to have FREQ on us */
 

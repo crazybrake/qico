@@ -39,9 +39,9 @@ documentation and/or software.
 #ifndef HAVE_MEMMOVE
 
 static void Encode PROTO_LIST
-((unsigned char *, UINT4 *, unsigned int));
+  ((unsigned char *, UINT4 *, unsigned int));
 static void Decode PROTO_LIST
-((UINT4 *, const unsigned char *, unsigned int));
+  ((UINT4 *, unsigned char *, unsigned int));
 
 static void MD5_memcpy PROTO_LIST ((POINTER, POINTER, unsigned int));
 #else
@@ -83,7 +83,7 @@ static void MD5_memset PROTO_LIST ((POINTER, int, unsigned int));
 #define S43 15
 #define S44 21
 
-static void MD5Transform PROTO_LIST ((UINT4 [4], const unsigned char [64]));
+static void MD5Transform PROTO_LIST ((UINT4 [4], unsigned char [64]));
 
 static unsigned char PADDING[64] = {
     0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -130,7 +130,8 @@ Rotation is separate from addition to prevent recomputation.
 /* MD5 initialization. Begins an MD5 operation, writing a new context.
  */
 /* static */
-void MD5Init (MD5_CTX *context)
+void MD5Init (context)
+MD5_CTX *context;                                        /* context */
 {
     context->count[0] = context->count[1] = 0;
 
@@ -147,7 +148,10 @@ void MD5Init (MD5_CTX *context)
   context.
  */
 /* static */
-void MD5Update (MD5_CTX *context, const unsigned char *input, unsigned int inputLen)
+void MD5Update (context, input, inputLen)
+MD5_CTX *context;                                        /* context */
+unsigned char *input;                                /* input block */
+unsigned int inputLen;                     /* length of input block */
 {
     unsigned int i, index, partLen;
 
@@ -155,9 +159,8 @@ void MD5Update (MD5_CTX *context, const unsigned char *input, unsigned int input
     index = (unsigned int)((context->count[0] >> 3) & 0x3F);
 
     /* Update number of bits */
-    if ((context->count[0] += ((UINT4)inputLen << 3)) < ((UINT4)inputLen << 3)) {
+    if ((context->count[0] += ((UINT4)inputLen << 3)) < ((UINT4)inputLen << 3))
         context->count[1]++;
-    }
     context->count[1] += ((UINT4)inputLen >> 29);
 
     partLen = 64 - index;
@@ -167,14 +170,13 @@ void MD5Update (MD5_CTX *context, const unsigned char *input, unsigned int input
         MD5_memcpy ((POINTER)&context->buffer[index], (POINTER)input, partLen);
         MD5Transform (context->state, context->buffer);
 
-        for (i = partLen; i + 63 < inputLen; i += 64) {
+        for (i = partLen; i + 63 < inputLen; i += 64)
             MD5Transform (context->state, &input[i]);
-        }
 
         index = 0;
-    } else {
-        i = 0;
     }
+    else
+        i = 0;
 
     /* Buffer remaining input */
     MD5_memcpy ((POINTER)&context->buffer[index], (POINTER)&input[i], inputLen-i);
@@ -184,7 +186,9 @@ void MD5Update (MD5_CTX *context, const unsigned char *input, unsigned int input
   the message digest and zeroizing the context.
  */
 /* static */
-void MD5Final (unsigned char digest[16], MD5_CTX *context)
+void MD5Final (digest, context)
+unsigned char digest[16];                         /* message digest */
+MD5_CTX *context;                                       /* context */
 {
     unsigned char bits[8];
     unsigned int index, padLen;
@@ -209,7 +213,9 @@ void MD5Final (unsigned char digest[16], MD5_CTX *context)
 
 /* MD5 basic transformation. Transforms state based on block.
  */
-static void MD5Transform (UINT4 state[4], const unsigned char block[64])
+static void MD5Transform (state, block)
+UINT4 state[4];
+unsigned char block[64];
 {
     UINT4 a = state[0], b = state[1], c = state[2], d = state[3], x[16];
 
@@ -301,7 +307,10 @@ static void MD5Transform (UINT4 state[4], const unsigned char block[64])
 /* Encodes input (UINT4) into output (unsigned char). Assumes len is
   a multiple of 4.
  */
-static void Encode (unsigned char *output, UINT4 *input, unsigned int len)
+static void Encode (output, input, len)
+unsigned char *output;
+UINT4 *input;
+unsigned int len;
 {
     unsigned int i, j;
 
@@ -317,26 +326,31 @@ static void Encode (unsigned char *output, UINT4 *input, unsigned int len)
 /* Decodes input (unsigned char) into output (UINT4). Assumes len is
   a multiple of 4.
  */
-static void Decode (UINT4 *output, const unsigned char *input, unsigned int len)
+static void Decode (output, input, len)
+UINT4 *output;
+unsigned char *input;
+unsigned int len;
 {
     unsigned int i, j;
 
     for (i = 0, j = 0; j < len; i++, j += 4)
         output[i] = ((UINT4)input[j]) | (((UINT4)input[j+1]) << 8) |
-                    (((UINT4)input[j+2]) << 16) | (((UINT4)input[j+3]) << 24);
+            (((UINT4)input[j+2]) << 16) | (((UINT4)input[j+3]) << 24);
 }
 
 
 /* Note: Replace "for loop" with standard memcpy if possible.
  */
 
-static void MD5_memcpy (POINTER output, POINTER input, unsigned int len)
+static void MD5_memcpy (output, input, len)
+POINTER output;
+POINTER input;
+unsigned int len;
 {
     unsigned int i;
 
-    for (i = 0; i < len; i++) {
+    for (i = 0; i < len; i++)
         output[i] = input[i];
-    }
 }
 
 #endif /* HAVE_MEMMOVE */
@@ -347,13 +361,15 @@ static void MD5_memcpy (POINTER output, POINTER input, unsigned int len)
 
 #ifndef HAVE_MEMSET
 
-static void MD5_memset (POINTER output, int value, unsigned int len)
+static void MD5_memset (output, value, len)
+POINTER output;
+int value;
+unsigned int len;
 {
     unsigned int i;
 
-    for (i = 0; i < len; i++) {
+    for (i = 0; i < len; i++)
         ((char *)output)[i] = (char)value;
-    }
 }
 
 #endif /* HAVE_MEMSET */
@@ -366,11 +382,13 @@ RFC 2104                          HMAC                     February 1997
 */
 
 void
-hmac_md5(const unsigned char *text,    /* pointer to data stream */
-         int text_len,                 /* length of data stream */
-         const unsigned char *key,     /* pointer to authentication key */
-         int key_len,                  /* length of authentication key */
-         md_caddr_t digest)            /* caller digest to be filled in */
+hmac_md5(text, text_len, key, key_len, digest)
+unsigned char*  text;                /* pointer to data stream */
+int             text_len;            /* length of data stream */
+unsigned char*  key;                 /* pointer to authentication key */
+int             key_len;             /* length of authentication key */
+md_caddr_t      digest;              /* caller digest to be filled in */
+
 {
     MD5_CTX context;
     unsigned char k_ipad[65];    /* inner padding -
@@ -407,15 +425,15 @@ hmac_md5(const unsigned char *text,    /* pointer to data stream */
      */
 
     /* start out by storing key in pads */
-    MD5_memcpy( k_ipad, (unsigned char *) key, key_len);
-    MD5_memcpy( k_opad, (unsigned char *) key, key_len);
+    MD5_memcpy( k_ipad, key, key_len);
+    MD5_memcpy( k_opad, key, key_len);
     MD5_memset( k_ipad + key_len, 0, (sizeof k_ipad) - key_len);
     MD5_memset( k_opad + key_len, 0, (sizeof k_opad) - key_len);
 
     /* XOR key with ipad and opad values */
     for (i=0; i<64; i++) {
-        k_ipad[i] ^= 0x36;
-        k_opad[i] ^= 0x5c;
+         k_ipad[i] ^= 0x36;
+         k_opad[i] ^= 0x5c;
     }
 
     /*
@@ -426,7 +444,7 @@ hmac_md5(const unsigned char *text,    /* pointer to data stream */
     MD5Update(&context, k_ipad, 64);     /* start with inner pad */
     MD5Update(&context, text, text_len); /* then text of datagram */
     MD5Final(digest, &context);          /* finish up 1st pass */
-
+    
     /*
      * perform outer MD5
      */
@@ -441,7 +459,7 @@ hmac_md5(const unsigned char *text,    /* pointer to data stream */
 
 
 void md5_cram_get(const unsigned char *secret, const unsigned char *challenge,
-                  int challenge_length, unsigned char *digest)
+         int challenge_length, unsigned char *digest)
 {
     hmac_md5( challenge, challenge_length, secret, strlen((char *) secret ), digest );
 }
@@ -449,11 +467,69 @@ void md5_cram_get(const unsigned char *secret, const unsigned char *challenge,
 
 void md5_cram_set(const unsigned char *challenge)
 {
-    long rnd=(long)random(),utm=time(NULL);
-    long pid=((long)getpid())^((long)random());
-    STORE32(challenge,rnd);
-    STORE16(challenge+4,pid)
-    STORE32(challenge+6,utm);
+	long rnd=(long)random(),utm=time(NULL);
+	long pid=((long)getpid())^((long)random());
+	STORE32(challenge,rnd);
+	STORE16(challenge+4,pid)
+	STORE32(challenge+6,utm);
+}
+
+
+/*
+ * Fill dst from the kernel random source. The challenge is sent as
+ * raw bytes; its entropy is the entropy of this read. /dev/urandom
+ * does not block on a modern kernel once it has been seeded.
+ * Returns 1 on a full read.
+ */
+static int md5_os_random(unsigned char *dst, size_t n)
+{
+	int fd;
+	size_t got = 0;
+
+	fd = open( "/dev/urandom", O_RDONLY );
+	if ( fd < 0 )
+		return 0;
+	while ( got < n ) {
+		ssize_t r = read( fd, dst + got, n - got );
+
+		if ( r < 0 ) {
+			if ( errno == EINTR )
+				continue;
+			close( fd );
+			return 0;
+		}
+		if ( r == 0 ) {
+			close( fd );
+			return 0;
+		}
+		got += (size_t) r;
+	}
+	close( fd );
+	return 1;
+}
+
+
+/*
+ * Last resort when /dev/urandom cannot be read. The mix is time, pid
+ * and random(), then HMAC-MD5 so the bytes are not a raw timestamp.
+ * It is not a secret from anyone who can see the clock and the pid.
+ * The length is passed explicitly: the old call used strlen() on these
+ * bytes and stopped at the first zero.
+ */
+static void md5_weak_challenge(unsigned char *dst)
+{
+	unsigned char block[MD5_DIGEST_LEN];
+	md_caddr_t key, digest;
+
+	memset( block, 0, sizeof( block ));
+	memset( key, 0, sizeof( key ));
+	STORE32( block, time( NULL ));
+	STORE32( block + 4, random() );
+	STORE32( block + 8, getpid() ^ random() );
+	STORE32( block + 12, (( random() << 4 ) + ( time( NULL ) & 0xff )));
+	STORE32( key, getpid() );
+	hmac_md5( block, MD5_DIGEST_LEN, key, MD5_DIGEST_LEN, digest );
+	memcpy( dst, digest, MD5_DIGEST_LEN );
 }
 
 
@@ -462,38 +538,28 @@ unsigned char *md5_challenge(const unsigned char *buf)
     unsigned char *ret = NULL;
 
     if ( buf == NULL ) {		/* Make new challenge */
-        md_caddr_t digest;
         ret = (unsigned char *) xcalloc( 1, MD_CHALLENGE_LEN + 1 );
-
-        STORE32( ret, time( NULL ));
-        STORE32( ret + 4, random() );
-        STORE32( ret + 8, getpid() ^ random() );
-        STORE32( ret + 12, (( random() << 4 ) + ( time( NULL ) & 0xff )));
-        STORE32( digest, getpid() );
-        hmac_md5( ret, strlen((char *) ret ), digest, MD5_DIGEST_LEN, digest );
-        memcpy( ret + 1, digest, MD5_DIGEST_LEN );
         *ret = MD5_DIGEST_LEN;
+        if ( !md5_os_random( ret + 1, MD5_DIGEST_LEN )) {
+            write_log( "Binkp: /dev/urandom unavailable, CRAM challenge uses a weaker mix" );
+            md5_weak_challenge( ret + 1 );
+        }
     } else {				/* Decode challenge */
         char *n;
         int count;
 
-        if (( n = strstr((char *) buf, "CRAM-" )) == NULL ) {
+        if (( n = strstr((char *) buf, "CRAM-" )) == NULL )
             return NULL;
-        }
-        if (( n = strstr( n, "MD5" )) == NULL ) {
+        if (( n = strstr( n, "MD5" )) == NULL )
             return NULL;
-        }
         while( *n && *n++ != '-' );
-        if ( !*n || !isxdigit((unsigned char) *n)) {
+        if ( !*n || !isxdigit( xuchar( *n )))
             return NULL;
-        }
         count = strspn( n, hexdigitsall );
-        if ( !count ) {
+        if ( !count )
             return NULL;
-        }
-        if ( count > 128 ) {
+        if ( count > 128 )
             count = 128;
-        }
         n[count] = '\0';		/* Just in case */
         count /= 2;
         ret = (unsigned char *) xcalloc( 1, count + 1 );
@@ -508,10 +574,9 @@ char *md5_digest(const char *pwd, const unsigned char *challenge)
     md_caddr_t digest;
     char *ret = NULL;
 
-    if ( !pwd || !challenge ) {
+    if ( !pwd || !challenge )
         return NULL;
-    }
-    hmac_md5( challenge + 1, (int) challenge[0], (const unsigned char *) pwd, strlen( pwd ), digest );
+    hmac_md5( challenge + 1, (int) challenge[0], pwd, strlen( pwd ), digest );
     ret = xcalloc( 1, MD5_DIGEST_LEN * 2 + 5 );
     bin2strhex((unsigned char *) ret, digest, MD5_DIGEST_LEN );
 

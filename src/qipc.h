@@ -13,15 +13,13 @@
 #ifndef __QIPC_H__
 #define __QIPC_H__
 
-#include "qprintf.h"
-
 void	qsendpkt(char, const char *, const char *, size_t);
 size_t	qrecvpkt(char *);
 void	vlogs(const char *);
-void	vlog(const char *, ...) QPRINTF( 1, 2 );
-void	sendrpkt(char, int, const char *, ...) QPRINTF( 3, 4 );
-void	sline(const char *, ...) QPRINTF( 1, 2 );
-void	title(const char *, ...) QPRINTF( 1, 2 );
+void	vlog(const char *, ...);
+void	sendrpkt(char, int, const char *, ...);
+void	sline(const char *, ...);
+void	title(const char *, ...);
 void	qemsisend(const ninfo_t *);
 void	qpreset(int);
 void	qpqueue(const ftnaddr_t *, int, int, int, int);

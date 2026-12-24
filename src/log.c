@@ -37,48 +37,50 @@
 #endif
 
 typedef struct _slncode {
-    char *c_name;
-    int c_val;
+	char *c_name;
+	int c_val;
 } SLNCODE;
 
 #ifndef HAVE_SYSLOG_FAC_NAMES
-static SLNCODE facilitynames[] = {
-    { "auth",	LOG_AUTH },
-    { "cron",	LOG_CRON },
-    { "daemon",	LOG_DAEMON },
-    { "kern",	LOG_KERN },
-    { "lpr",	LOG_LPR },
-    { "mail",	LOG_MAIL},
-    { "news",	LOG_NEWS },
-    { "syslog",	LOG_SYSLOG },
-    { "user",	LOG_USER },
-    { "uucp",	LOG_UUCP },
-    { "local0",	LOG_LOCAL0 },
-    { "local1",	LOG_LOCAL1 },
-    { "local2",	LOG_LOCAL2 },
-    { "local3",	LOG_LOCAL3 },
-    { "local4",	LOG_LOCAL4 },
-    { "local5",	LOG_LOCAL5 },
-    { "local6",	LOG_LOCAL6 },
-    { "local7",	LOG_LOCAL7 },
-    { NULL,		-1 }
+static SLNCODE facilitynames[] =
+{
+	{ "auth",	LOG_AUTH },
+        { "cron",	LOG_CRON },
+        { "daemon",	LOG_DAEMON },
+        { "kern",	LOG_KERN },
+        { "lpr",	LOG_LPR },
+        { "mail",	LOG_MAIL},
+        { "news",	LOG_NEWS },
+        { "syslog",	LOG_SYSLOG },
+        { "user",	LOG_USER },
+        { "uucp",	LOG_UUCP },
+        { "local0",	LOG_LOCAL0 },
+        { "local1",	LOG_LOCAL1 },
+        { "local2",	LOG_LOCAL2 },
+        { "local3",	LOG_LOCAL3 },
+        { "local4",	LOG_LOCAL4 },
+        { "local5",	LOG_LOCAL5 },
+        { "local6",	LOG_LOCAL6 },
+        { "local7",	LOG_LOCAL7 },
+        { NULL,		-1 }
 };
 #endif
 
 #ifndef HAVE_SYSLOG_PRI_NAMES
-static SLNCODE prioritynames[] = {
-    { "alert",	LOG_ALERT },
-    { "crit",	LOG_CRIT },
-    { "debug",	LOG_DEBUG },
-    { "emerg",	LOG_EMERG },
-    { "err",	LOG_ERR },
-    { "error",	LOG_ERR },	/* DEPRECATED */
-    { "info",	LOG_INFO },
-    { "notice",	LOG_NOTICE },
-    { "panic",	LOG_EMERG },	/* DEPRECATED */
-    { "warn",	LOG_WARNING },	/* DEPRECATED */
-    { "warning",	LOG_WARNING },
-    { NULL,		-1 }
+static SLNCODE prioritynames[] =
+{
+	{ "alert",	LOG_ALERT },
+	{ "crit",	LOG_CRIT },
+	{ "debug",	LOG_DEBUG },
+	{ "emerg",	LOG_EMERG },
+	{ "err",	LOG_ERR },
+	{ "error",	LOG_ERR },	/* DEPRECATED */
+	{ "info",	LOG_INFO },
+	{ "notice",	LOG_NOTICE },
+	{ "panic",	LOG_EMERG },	/* DEPRECATED */
+	{ "warn",	LOG_WARNING },	/* DEPRECATED */
+	{ "warning",	LOG_WARNING },
+	{ NULL,		-1 }
 };
 #endif
 
@@ -91,6 +93,28 @@ static SLNCODE prioritynames[] = {
 
 static int	log_type = LT_STDERR, mcpos, rcpos;
 static int	syslog_priority = LOG_INFO;
+/*
+ * Config is parsed before log_init(), and rereadconfig() calls
+ * log_done() first, so write_log() during that parse goes to stderr.
+ * A cold start under systemd still shows stderr in the journal. After
+ * the daemon has called to_dev_null(), stderr is /dev/null and a bad
+ * SIGHUP reload would otherwise leave no record.
+ *
+ * While cfg_err_capture is set, each write_log() line is kept in the
+ * same form vwrite_log() would put in a file. The copy is appended
+ * only when the read fails and masterlog is a real file. The session
+ * log is not used. The copy is dropped on success. log_type is not
+ * changed, so stderr output stays as it was and a successful load
+ * still belongs to log_init().
+ *
+ * cfg_err_arm is set by write_log() and taken by vwrite_log() before
+ * perl_on_log() runs. A hook that itself calls write_log() captures
+ * its own line and does not steal the outer one. write_debug_log()
+ * does not arm, so debug traffic is not copied into the config log.
+ */
+static int	cfg_err_capture;
+static int	cfg_err_arm;
+static slist_t	*cfg_err_lines;
 static ftnaddr_t *adr;
 static char	pktname[MAX_PATH + 5] = {0};
 static FILE	*cpkt = NULL;
@@ -107,411 +131,450 @@ int facilities_levels[256];
 
 static int parsefacorprio(char *f, SLNCODE *names)
 {
-    int i = 0;
+	int i = 0;
 
-    while( names[i].c_name ) {
-        if ( !strcasecmp( f, names[i].c_name )) {
-            return names[i].c_val;
-        }
-        i++;
-    }
-    return -1;
+	while( names[i].c_name ) {
+		if ( !strcasecmp( f, names[i].c_name ))
+			return names[i].c_val;
+		i++;
+	}
+	return -1;
 }
 
 
 int log_init(const char *logname, const char *ttyname)
 {
-    FILE	*log_f;
-    char	*n, fac[30];
-    const char	*prio;
-    int	fc;
-    size_t	len;
+	FILE	*log_f;
+	char	*n, fac[30], *prio;
+	int	fc;
+	size_t	len;
 
-    if ( logname == NULL ) {
-        return 0;
-    }
+	if ( logname == NULL )
+		return 0;
 
-    log_tty = ttyname ? xstrdup( ttyname ) : NULL;
+	log_tty = ttyname ? xstrdup( ttyname ) : NULL;
 
-    if ( *logname != '$' ) {
-        log_f = fopen( logname, "at" );
-        if ( log_f ) {
-            fclose( log_f );
-            log_type = LT_LOGFILE;
-            log_name = xstrdup( logname );
-            return 1;
-        }
-        return 0;
-    }
+	if ( *logname != '$' ) {
+		log_f = fopen( logname, "at" );
+		if ( log_f ) {
+			fclose( log_f );
+			log_type = LT_LOGFILE;
+			log_name = xstrdup( logname );
+			return 1;
+		}
+		return 0;
+	}
 
-    if ( ttyname ) {
-        len = strlen( progname ) + 2 + strlen( ttyname );
-        n = malloc( len );
-        if ( !n ) {
-            fprintf( stderr, "can't malloc() %lu bytes of memory\n", (unsigned long) len );
-            abort();
-            exit(1);
-        }
-        xstrcpy( n, progname, len );
-        xstrcat( n, ".", len );
-        xstrcat( n, ttyname, len );
-    } else {
-        n = xstrdup( progname );
-    }
+	if ( ttyname ) {
+		len = strlen( progname ) + 2 + strlen( ttyname );
+		n = malloc( len );
+		if ( !n ) {
+			fprintf( stderr, "can't malloc() %lu bytes of memory\n", (unsigned long) len );
+			abort();
+			exit(1);
+		}
+		xstrcpy( n, progname, len );
+		xstrcat( n, ".", len );
+		xstrcat( n, ttyname, len );
+	} else
+		n = xstrdup( progname );
 
-    prio = strchr( logname + 1, ':' );
-    if ( prio ) {
-        prio++;
-        xstrcpy( fac, logname + 1, 30 );
-        if (( syslog_priority = parsefacorprio( (char *) prio, (SLNCODE *) prioritynames )) < 0 ) {
-            syslog_priority = LOG_INFO;
-        }
-    } else {
-        xstrcpy( fac, logname + 1, 30);
-    }
+	prio = strchr( logname + 1, ':' );
+	if ( prio ) {
+		prio++;
+		xstrcpy( fac, logname + 1, 30 );
+		if (( syslog_priority = parsefacorprio( prio, (SLNCODE *) prioritynames )) < 0 )
+			syslog_priority = LOG_INFO;
+	} else
+		xstrcpy( fac, logname + 1, 30);
 
-    if (( fc = parsefacorprio( fac, (SLNCODE *) facilitynames )) < 0 ) {
-        return 0;
-    }
+	if (( fc = parsefacorprio( fac, (SLNCODE *) facilitynames )) < 0 )
+		return 0;
 
-    log_type = LT_SYSLOG;
-    log_name = NULL;
-    openlog( n, LOG_PID, fc );
-    xfree( n );
-    return 1;
+	log_type = LT_SYSLOG;
+	log_name = NULL;
+	openlog( n, LOG_PID, fc );
+	xfree( n );
+	return 1;
 }
 
 
 void vwrite_log(const char *str, int dbg)
 {
-    char		timedstr[LARGE_STRING + 5] = {0};
-    char		newstr[LARGE_STRING + 5];
-    FILE		*log_f;
-    struct tm	t;
-    struct timeval	tv;
+	char		timedstr[LARGE_STRING + 64] = {0};
+	char		newstr[LARGE_STRING + 5];
+	FILE		*log_f;
+	struct tm	t;
+	struct timeval	tv;
+	int		take_cfg_err = cfg_err_arm;
 
-    xstrcpy( newstr, str, LARGE_STRING );
-    IFPerl( perl_on_log( newstr ));
+	/* Claim the flag before any hook can call write_log() again. */
+	cfg_err_arm = 0;
 
-    gettimeofday( &tv, NULL );
-    memcpy( &t, localtime( &tv.tv_sec ), sizeof(struct tm));
+	xstrcpy( newstr, str, LARGE_STRING );
+	IFPerl( perl_on_log( newstr ));
+    
+	gettimeofday( &tv, NULL );
+	memcpy( &t, localtime( &tv.tv_sec ), sizeof(struct tm));
 
 #ifdef NEED_DEBUG
-    if ( facilities_levels['G'] >= 1 )
-        snprintf( timedstr, LARGE_STRING, "%02d %3s %02d %02d:%02d:%02d.%03u %s[%ld]: %s",
-                  t.tm_mday, engms[t.tm_mon], t.tm_year%100, t.tm_hour,
-                  t.tm_min, t.tm_sec, (unsigned) ( tv.tv_usec / 1000 ),
-                  SS( log_tty ), (long) getpid(),
-                  newstr );
-    else
+	if ( facilities_levels['G'] >= 1 )
+		snprintf( timedstr, sizeof( timedstr ), "%02d %3s %02d %02d:%02d:%02d.%03u %s[%ld]: %s",
+			t.tm_mday, engms[t.tm_mon], t.tm_year%100, t.tm_hour,
+			t.tm_min, t.tm_sec, (unsigned) ( tv.tv_usec / 1000 ),
+			SS( log_tty ), (long) getpid(),
+			newstr );
+	else
 #endif
-        snprintf( timedstr, LARGE_STRING, "%02d %3s %02d %02d:%02d:%02d %s[%ld]: %s",
-                  t.tm_mday, engms[t.tm_mon], t.tm_year%100, t.tm_hour,
-                  t.tm_min, t.tm_sec, SS( log_tty ), (long) getpid(),
-                  newstr );
+	snprintf( timedstr, sizeof( timedstr ), "%02d %3s %02d %02d:%02d:%02d %s[%ld]: %s",
+		t.tm_mday, engms[t.tm_mon], t.tm_year%100, t.tm_hour,
+		t.tm_min, t.tm_sec, SS( log_tty ), (long) getpid(),
+		newstr );
 
-    if ( log_callback && dbg ) {
-        log_callback( timedstr );
-    }
+	if ( log_callback && dbg )
+		log_callback( timedstr );
 
-    switch( log_type ) {
-    case LT_STDERR:
-        fprintf( stderr, "%s: %s\n", progname, timedstr );
-        break;
+	/*
+	 * xmalloc() logs and abort()s when it cannot allocate. Drop the
+	 * capture flag across slist_add() so that path cannot re-enter
+	 * this list and recurse.
+	 */
+	if ( take_cfg_err && cfg_err_capture ) {
+		cfg_err_capture = 0;
+		slist_add( &cfg_err_lines, timedstr );
+		cfg_err_capture = 1;
+	}
 
-    case LT_LOGFILE:
-        if ( log_name ) {
-            if (( log_f = fopen( log_name, "a" )) != NULL ) {
-                fprintf( log_f, "%s\n", timedstr );
-                fclose( log_f );
-            }
-        }
-        break;
+	switch( log_type ) {
+	case LT_STDERR:
+		fprintf( stderr, "%s: %s\n", progname, timedstr );
+		break;
 
-    case LT_SYSLOG:
-        syslog( syslog_priority, "%s", newstr );
-        break;
-    }
+	case LT_LOGFILE:
+		if ( log_name ) {
+			if (( log_f = fopen( log_name, "a" )) != NULL ) {
+				fprintf( log_f, "%s\n", timedstr );
+				fclose( log_f );
+			}
+		}
+		break;
+
+	case LT_SYSLOG:
+		syslog( syslog_priority, "%s", newstr );
+		break;
+	}
 }
 
 
 void write_log(const char *fmt, ...)
 {
-    static char	str[LARGE_STRING + 5];
-    va_list		args;
+	static char	str[LARGE_STRING + 5];
+	va_list		args;
 
-    str[0] = '\0';
+	str[0] = '\0';
 
-    va_start( args, fmt );
-    vsnprintf( str, LARGE_STRING, fmt, args );
-    va_end( args );
+	va_start( args, fmt );
+	vsnprintf( str, LARGE_STRING, fmt, args );
+	va_end( args );
 
-    vwrite_log( str, 1 );
+	if ( cfg_err_capture )
+		cfg_err_arm = 1;
+	vwrite_log( str, 1 );
+}
+
+
+/*
+ * enable non-zero: start a fresh list. Zero: stop and drop the list.
+ * Called around readconfig(). Must not call write_log().
+ */
+void log_config_errors(int enable)
+{
+	cfg_err_arm = 0;
+	cfg_err_capture = 0;
+	slist_kill( &cfg_err_lines );
+	if ( enable )
+		cfg_err_capture = 1;
+}
+
+
+/*
+ * Append kept lines to path the same way LT_LOGFILE does (fopen "a",
+ * one timed line, no progname prefix). A leading '$' is a syslog
+ * facility, not a filename — log_init() would openlog() it, and
+ * creating a file of that name would be a new side effect. An
+ * unopenable path is skipped; the stderr lines are already written.
+ * Returns 1 only when the lines were written.
+ */
+static int append_config_errors(const char *path)
+{
+	FILE		*f;
+	slist_t		*p;
+
+	if ( !cfg_err_lines || !path || !*path || *path == '$' )
+		return 0;
+	f = fopen( path, "a" );
+	if ( !f )
+		return 0;
+	for ( p = cfg_err_lines; p; p = p->next )
+		if ( p->str )
+			fprintf( f, "%s\n", p->str );
+	fclose( f );
+	return 1;
+}
+
+
+/*
+ * Stop capturing and append the copy to masterlog only. The session
+ * log is left alone. The list is always freed. A missing or
+ * unopenable masterlog does not change the exit path: stderr already
+ * has the same lines.
+ */
+void log_config_errors_flush(const char *masterlog)
+{
+	cfg_err_capture = 0;
+	cfg_err_arm = 0;
+	append_config_errors( masterlog );
+	slist_kill( &cfg_err_lines );
 }
 
 
 #ifdef NEED_DEBUG
 void parse_log_levels(void)
 {
-    char	*w, *levels = xstrdup( cfgs( CFG_LOGLEVELS )), *lvrun;
-    unsigned char c;
+	char	*w, *levels = xstrdup( cfgs( CFG_LOGLEVELS )), *lvrun;
+	unsigned char	c;
 
-    memset( facilities_levels, 0, sizeof( facilities_levels ));
-    lvrun = levels;
-    while(( w = strsep( &lvrun, ",;" ))) {
-        /* An empty item ("" by default, or "A1,,B2"): nothing to read. */
-        if ( !*w ) {
-            continue;
-        }
-        c = (unsigned char) *w++;
-        if ( *w ) {
-            facilities_levels[c] = atoi( w );
-        }
-    }
-    xfree( levels );
+	memset( facilities_levels, 0, sizeof( facilities_levels ));
+	lvrun = levels;
+	while(( w = strsep( &lvrun, ",;" ))) {
+		/* an empty item ("" by default, or "A1,,B2"): nothing to read */
+		if ( !*w )
+			continue;
+		c = (unsigned char) *w++;
+		if ( *w )
+			facilities_levels[c] = atoi( w );
+	}
+	xfree( levels );
 }
 
 
 void write_debug_log(unsigned char facility, int level, const char *fmt, ...)
 {
-    static char	str[1024];
-    va_list		args;
+	static char	str[1024];
+	va_list		args;
 
-    str[0] = '\0';
+	str[0] = '\0';
 
 #ifndef __GNUC__
-    if ( facilities_levels[facility] < level ) {
-        return;
-    }
+	if ( facilities_levels[facility] < level )
+		return;
 #endif
-    snprintf( str, 16, "DBG_%c%02d: ", facility, level );
+	snprintf( str, 16, "DBG_%c%02d: ", facility, level );
 
-    /* make string in buffer */
-    va_start( args, fmt );
-    vsnprintf( str + strlen( str ), sizeof( str ) - strlen( str ), fmt, args );
-    va_end( args );
+	/* make string in buffer */
+	va_start(args, (const char *) fmt);
+	vsnprintf( str + strlen( str ), sizeof( str ) - strlen( str ), fmt, args );
+	va_end( args );
 
-    vwrite_log( str, facilities_levels['G'] >= level );
+	vwrite_log( str, facilities_levels['G'] >= level );
 }
 #endif
 
 
 void log_done(void)
 {
-    if ( log_type == LT_SYSLOG ) {
-        closelog();
-    }
-    xfree( log_name );
-    xfree( log_tty );
-    log_type = LT_STDERR;
+	if ( log_type == LT_SYSLOG )
+		closelog();
+	xfree( log_name );
+	xfree( log_tty );
+	log_type = LT_STDERR;
 }
 
 
 int chatlog_init(const char *remname, const ftnaddr_t *ra, int side)
 {
-    char		str[MAX_STRING + 5] = {0};
-    FILE		*chatlog = NULL;
-    time_t		tt;
-    struct tm	t;
+	char		str[MAX_STRING + 5] = {0};
+	FILE		*chatlog = NULL;
+	time_t		tt;
+	struct tm	t;
 
-    write_log( "Chat opened%s", side ? " by remote side" : "" );
+	write_log( "Chat opened%s", side ? " by remote side" : "" );
 
-    adr = &cfgal( CFG_ADDRESS )->addr;
-    if ( cfgs( CFG_RUNONCHAT ) && side ) {
-        execnowait( "/bin/sh", "-c", ccs, ftnaddrtoa( adr ));
-    }
+	adr = &cfgal( CFG_ADDRESS )->addr;
+	if ( cfgs( CFG_RUNONCHAT ) && side )
+		execnowait( "/bin/sh", "-c", ccs, ftnaddrtoa( adr ));
 
-    if ( cfgi( CFG_CHATLOGNETMAIL )) {
-        snprintf( pktname, MAX_PATH - 1, "%s/tmp/%08lx.pkt",
-                  cfgs( CFG_INBOUND ), sequencer());
-        cpkt = openpktmsg( adr, adr, "qico chat-log poster",
-                           xstrdup( cfgs( CFG_SYSOP )), "chat log", NULL, pktname, 137 );
-        if ( !cpkt ) {
-            write_log( "can't open '%s' for writing", pktname );
-        }
-    }
+	if ( cfgi( CFG_CHATLOGNETMAIL )) {
+		snprintf( pktname, MAX_PATH - 1, "%s/tmp/%08lx.pkt",
+			cfgs( CFG_INBOUND ), sequencer());
+		cpkt = openpktmsg( adr, adr, "qico chat-log poster",
+			xstrdup( cfgs( CFG_SYSOP )), "chat log", NULL, pktname, 137 );
+		if ( !cpkt )
+			write_log( "can't open '%s' for writing", pktname );
+	}
 
-    if ( cfgs( CFG_CHATTOEMAIL )) {
-        snprintf( str, sizeof( str ), "/tmp/qlemail.%04lx", (long) getpid());
-        lemail = fopen( str, "wt" );
-        if ( !lemail ) {
-            write_log( "can't create temporary email-log file" );
-        }
-    }
+	if ( cfgs( CFG_CHATTOEMAIL )) {
+		snprintf( str, sizeof( str ), "/tmp/qlemail.%04lx", (long) getpid());
+		lemail = fopen( str, "wt" );
+		if ( !lemail )
+			write_log( "can't create temporary email-log file" );
+	}
 
-    if ( cfgs( CFG_CHATLOG )) {
-        chatlog = fopen( ccs, "at" );
-    }
+	if ( cfgs( CFG_CHATLOG ))
+		chatlog = fopen( ccs, "at" );
 
-    if ( ccs && !chatlog ) {
-        write_log( "can't open chat log %s", ccs );
-    }
+	if ( ccs && !chatlog )
+		write_log( "can't open chat log %s", ccs );
 
-    tt = time( NULL );
-    memcpy( &t, localtime( &tt ), sizeof(struct tm));
+	tt = time( NULL );
+	memcpy( &t, localtime( &tt ), sizeof(struct tm));
 
-    snprintf( str, MAX_STRING, "[Chat with: %s (%u:%u/%u.%u) opened by %s at ",
-              remname, ra->z, ra->n, ra->f, ra->p, side ? "remote" : "me" );
-    strftime( str + strlen( str ), MAX_STRING - strlen( str ),
-              "%d %b %Y %H:%M:%S]\n", &t );
+	snprintf( str, MAX_STRING, "[Chat with: %s (%u:%u/%u.%u) opened by %s at ",
+		remname, ra->z, ra->n, ra->f, ra->p, side ? "remote" : "me" );
+	strftime( str + strlen( str ), MAX_STRING - strlen( str ),
+		"%d %b %Y %H:%M:%S]\n", &t );
 
-    if ( chatlog ) {
-        fwrite( str, strlen( str ), 1, chatlog );
-        fclose( chatlog );
-    }
+	if ( chatlog ) {
+		fwrite( str, strlen( str ), 1, chatlog );
+		fclose( chatlog );
+	}
+	
+	if ( lemail )
+		fwrite( str, strlen( str ), 1, lemail );
 
-    if ( lemail ) {
-        fwrite( str, strlen( str ), 1, lemail );
-    }
+	if ( cpkt ) {
+		if ( cfgi( CFG_RECODEPKTS ))
+			recode_to_remote( str );
+		strtr( str, '\n', '\r' );
+		fwrite( str, strlen( str ), 1, cpkt );
+		runtoss = 1;
+	}
 
-    if ( cpkt ) {
-        if ( cfgi( CFG_RECODEPKTS )) {
-            recode_to_remote( str );
-        }
-        strtr( str, '\n', '\r' );
-        fwrite( str, strlen( str ), 1, cpkt );
-        runtoss = 1;
-    }
+	mcpos = rcpos = 0;
+	*rchat = '\0';
+	*mchat = '\0';
 
-    mcpos = rcpos = 0;
-    *rchat = '\0';
-    *mchat = '\0';
-
-    return ( cpkt != NULL || chatlog != NULL || lemail != NULL );
+	return ( cpkt != NULL || chatlog != NULL || lemail != NULL );
 }
 
 
 void chatlog_write(const char *text, int side)
 {
-    char	quot[2] = {0}, *tmp, *cbuf = side ? rchat : mchat, tm;
-    FILE	*chatlog = NULL;
+	char	quot[2] = {0}, *tmp, *cbuf = side ? rchat : mchat, tm;
+	FILE	*chatlog = NULL;
 
-    if ( side ) {
-        *quot = '>';
-    } else {
-        *quot = ' ';
-    }
+	if ( side )
+		*quot = '>';
+	else
+		*quot = ' ';
 
-    if ( text && *text ) {
-        xstrcpy( cbuf + ( side ? rcpos : mcpos ), text,
-                 CHATLOG_BUF - ( side ? rcpos : mcpos ) - 1 );
-        if ( side ) {
-            rcpos += strlen( text );
-        } else {
-            mcpos += strlen( text );
-        }
+	if ( text && *text ) {
+		xstrcpy( cbuf + ( side ? rcpos : mcpos ), text,
+			CHATLOG_BUF - ( side ? rcpos : mcpos ) - 1 );
+		if ( side )
+			rcpos += strlen( text );
+		else
+			mcpos += strlen( text );
 
-        while(( side ? rcpos : mcpos ) && ( tmp = strchr( cbuf, '\n' ))) {
-            long i = 0, n = 0, m = 0;
+		while(( side ? rcpos : mcpos ) && ( tmp = strchr( cbuf, '\n' ))) {
+			long i = 0, n = 0, m = 0;
 
-            while( i < ( tmp - cbuf + 1 ))
-                if ( cbuf[i] == '\b' ) {
-                    i++;
-                    m += 2;
-                    if ( --n < 0 ) {
-                        n = 0;
-                        m--;
-                    }
-                } else {
-                    cbuf[n++] = cbuf[i++];
-                }
+			while( i < ( tmp - cbuf + 1 ))
+				if ( cbuf[i] == '\b' ) {
+					i++;
+					m += 2;
+					if ( --n < 0 ) {
+						n = 0;
+						m--;
+					}
+				} else
+					cbuf[n++] = cbuf[i++];
 
-            if ( n && cfgs( CFG_CHATLOG )) {
-                chatlog = fopen(ccs,"at");
-                fwrite( quot, 1, 1, chatlog );
-                fwrite( cbuf, 1, n, chatlog );
-                fclose( chatlog );
-            }
+			if ( n && cfgs( CFG_CHATLOG )) {
+				chatlog = fopen(ccs,"at");
+				fwrite( quot, 1, 1, chatlog );
+				fwrite( cbuf, 1, n, chatlog );
+				fclose( chatlog );
+			}
 
-            if( n && lemail ) {
-                fwrite( quot, 1, 1, lemail );
-                fwrite( cbuf, 1, n, lemail );
-            }
+			if( n && lemail ) {
+				fwrite( quot, 1, 1, lemail );
+				fwrite( cbuf, 1, n, lemail );
+			}
 
-            if ( n && cpkt ) {
-                for( i = 0; i < n; i++ ) {
-                    if ( cbuf[i] == '\n' ) {
-                        cbuf[i] = '\r';
-                    }
-                    if ( cbuf[i] == 7 ) {
-                        cbuf[i] = '*';
-                    }
-                }
+			if ( n && cpkt ) {
+				for( i = 0; i < n; i++ ) {
+					if ( cbuf[i] == '\n' )
+						cbuf[i] = '\r';
+					if ( cbuf[i] == 7 )
+						cbuf[i] = '*';
+				}
 
-                tm = cbuf[i];
-                cbuf[i] = 0;
-                if ( cfgi( CFG_RECODEPKTS )) {
-                    recode_to_remote( cbuf );
-                }
-                cbuf[i] = tm;
-                fwrite( quot, 1, 1, cpkt );
-                fwrite( cbuf, 1, n, cpkt );
-            }
-            if ( cbuf[n] ) {
-                xstrcpy( cbuf, cbuf + n, CHATLOG_BUF - 6 );
-            }
-            if ( side ) {
-                rcpos -= n + m;
-            } else {
-                mcpos -= n + m;
-            }
-        }
-    }
+				tm = cbuf[i];
+				cbuf[i] = 0;
+				if ( cfgi( CFG_RECODEPKTS ))
+					recode_to_remote( cbuf );
+				cbuf[i] = tm;
+				fwrite( quot, 1, 1, cpkt );
+				fwrite( cbuf, 1, n, cpkt );
+			}
+			if ( cbuf[n] )
+				xstrcpy( cbuf, cbuf + n, CHATLOG_BUF - 6 );
+			if ( side )
+				rcpos -= n + m;
+			else
+				mcpos -= n + m;
+		}
+	}
 }
 
 
 void chatlog_done(void)
 {
-    char		str[MAX_STRING + 5] = {0};
-    FILE		*chatlog = NULL;
-    time_t		tt;
-    struct tm	*t;
+	char		str[MAX_STRING + 5] = {0};
+	FILE		*chatlog = NULL;
+	time_t		tt;
+	struct tm	*t;
 
-    if ( rcpos ) {
-        chatlog_write( "\n", 1 );
-    }
-    if ( mcpos ) {
-        chatlog_write( "\n", 0 );
-    }
+	if ( rcpos )
+		chatlog_write( "\n", 1 );
+	if ( mcpos )
+		chatlog_write( "\n", 0 );
 
-    if ( cfgs( CFG_CHATLOG )) {
-        chatlog = fopen( ccs, "at" );
-    }
+	if ( cfgs( CFG_CHATLOG ))
+		chatlog = fopen( ccs, "at" );
 
-    tt = time( NULL );
-    t = localtime( &tt );
+	tt = time( NULL );
+	t = localtime( &tt );
 
-    strftime( str, MAX_STRING - 1, "\n[--- Chat closed at %d %b %Y %H:%M:%S ---]\n\n", t );
-    if ( chatlog ) {
-        fwrite( str, strlen( str ), 1, chatlog );
-        fclose( chatlog );
-    }
+	strftime( str, MAX_STRING - 1, "\n[--- Chat closed at %d %b %Y %H:%M:%S ---]\n\n", t );
+	if ( chatlog ) {
+		fwrite( str, strlen( str ), 1, chatlog );
+		fclose( chatlog );
+	}
 
-    if ( lemail ) {
-        fwrite( str, strlen( str ), 1, lemail );
-    }
-    if ( cpkt ) {
-        if ( cfgi( CFG_RECODEPKTS )) {
-            recode_to_remote( str );
-        }
-        strtr( str, '\n', '\r' );
-        fwrite( str, strlen( str ) - 1, 1, cpkt );
-        closeqpkt( cpkt, adr );
-        snprintf( str, MAX_STRING - 1, "%s/%s", cfgs( CFG_INBOUND ), qbasename( pktname ));
-        if ( rename( pktname, str )) {
-            write_log( "can't rename %s to %s: %s", pktname, str, strerror( errno ));
-        } else {
-            chmod( str, cfgi( CFG_DEFPERM ));
-        }
-    }
+	if ( lemail )
+		fwrite( str, strlen( str ), 1, lemail );
+	if ( cpkt ) {
+		if ( cfgi( CFG_RECODEPKTS ))
+			recode_to_remote( str );
+		strtr( str, '\n', '\r' );
+		fwrite( str, strlen( str ) - 1, 1, cpkt );
+		closeqpkt( cpkt, adr );
+		snprintf( str, MAX_STRING - 1, "%s/%s", cfgs( CFG_INBOUND ), qbasename( pktname ));
+		if ( rename( pktname, str ))
+			write_log( "can't rename %s to %s: %s", pktname, str, strerror( errno ));
+		else
+			chmod( str, cfgi( CFG_DEFPERM ));
+	}
 
-    if ( lemail ) {
-        fclose( lemail );
-        snprintf( str, MAX_STRING-1, "mail -s chatlog %s < /tmp/qlemail.%04lx",
-                  cfgs( CFG_CHATTOEMAIL ), (long) getpid());
-        execsh( str );
-        lunlink( strrchr( str, '<' ) + 1 );
-    }
+	if ( lemail ) {
+		fclose( lemail );
+		snprintf( str, MAX_STRING-1, "mail -s chatlog %s < /tmp/qlemail.%04lx",
+			cfgs( CFG_CHATTOEMAIL ), (long) getpid());
+		execsh( str );
+		lunlink( strrchr( str, '<' ) + 1 );
+	}
 
-    write_log( "Chat closed" );
+	write_log( "Chat closed" );
 }

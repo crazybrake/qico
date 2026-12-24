@@ -1,7 +1,16 @@
 #**********************************************************
 #* config keywords definition
 #* $Id: qconf.x,v 1.11 2005/08/16 19:15:05 mitry Exp $
+#*
+#* Columns: keyword, type, flags, default.
+#* flags: 1 = required at top level, 2 = not allowed inside if,
+#*        3 = both, 16 = only inside if (a top-level line is an
+#*        error). Runtime bits 4/8 (seen in if / seen at top) are
+#*        OR'd on while parsing; killconfig must keep 1, 2 and 16.
+#* modemconnect is not flag-1: readconfig() requires it only when
+#* `port' is set (outbound analog). Omit `port' for IP-only.
 #**********************************************************
+abortsession,C_STR,16,NULL
 address,C_ADDRL,1,NULL
 aftermail,C_STR,0,NULL
 aftersession,C_STR,0,NULL
@@ -12,7 +21,10 @@ autohold,C_STRL,0,NULL
 autoskip,C_STRL,0,NULL
 autosuspend,C_STRL,0,NULL
 autoticskip,C_YESNO,0,"no"
+binkplisted,C_YESNO,0,"yes"
 binkpopt,C_STR,0,"MB"
+binlog,C_PATH,0,NULL
+bptimeout,C_INT,0,"300"
 bsooutbound,C_PATH,2,NULL
 callonflavors,C_STR,0,"NDCI"
 cancall,C_STR,0,"CM"
@@ -47,7 +59,6 @@ holdonsuccess,C_INT,0,"0"
 holdout,C_YESNO,0,"no"
 hrxwin,C_INT,0,"0"
 hstimeout,C_INT,0,"60"
-bptimeout,C_INT,0,"300"
 htxwin,C_INT,0,"0"
 hydracrc16,C_YESNO,0,"no"
 hydrahdx,C_YESNO,0,"no"
@@ -58,8 +69,9 @@ immonflavors,C_STR,0,"CI"
 inbound,C_PATH,1,NULL
 jrxwin,C_INT,0,"0"
 jtxwin,C_INT,0,"0"
+kill-old-bsy,C_STR,2,NULL
 killbadpkt,C_YESNO,0,"no"
-killoldbsy,C_INT,0,"43200"
+listedfrom,C_STR,0,"in_nodelist"
 localcp,C_PATH,0,"none"
 lockdir,C_PATH,0,"/tmp"
 log,C_PATH,1,NULL
@@ -95,6 +107,7 @@ nlpath,C_PATH,3,NULL
 nodelist,C_STRL,3,NULL
 nodial,C_PATH,0,NULL
 osname,C_STR,0,NULL
+osnametemplate,C_STR,0,NULL
 password,C_ADRSTRL,0,NULL
 perlfile,C_PATH,2,NULL
 phone,C_STR,0,""
@@ -113,6 +126,7 @@ remotecp,C_PATH,0,"none"
 rescanperiod,C_INT,0,"300"
 resolvehostname,C_YESNO,0,"no"
 rmboxes,C_YESNO,0,"no"
+rootdomain,C_STR,0,"binkp.net"
 rootdir,C_PATH,2,NULL
 runoncall,C_STR,0,NULL
 runonchat,C_STR,0,NULL
@@ -121,6 +135,7 @@ sendonly,C_YESNO,0,"no"
 server,C_STR,2,NULL
 serveraddr,C_STR,2,NULL
 serverpwd,C_STR,0,NULL
+share,C_ADRSTRL,0,NULL
 showintro,C_YESNO,0,"yes"
 showpkt,C_YESNO,0,"no"
 socks,C_STR,0,NULL

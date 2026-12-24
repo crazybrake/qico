@@ -31,6 +31,8 @@
 #ifndef __FTN_H__
 #define __FTN_H__
 
+#include <stddef.h>
+
 #define F_ERR  0
 #define F_NORM 1
 #define F_HOLD 2
@@ -66,96 +68,105 @@
 #define BSO	1
 #define ASO	2
 
+/*
+ * Bit in ftnaddr_t.locked. The busy files this object created are
+ * .csy (a call). Without the bit they are .bsy (a session). The
+ * low bits are BSO and/or ASO. Zero means this object holds nothing.
+ * addr_cpy() does not copy the flag: it is ownership, not an address.
+ */
+#define LCK_HELD_CSY	0x0100
+
 typedef struct {
-    int z, n, f, p;
-    char *d;
+	int z, n, f, p;
+	char *d;
+	int locked;
 } ftnaddr_t;
 
-#define FTNADDR_T(a) ftnaddr_t (a)={0,0,0,0,NULL}
+#define FTNADDR_T(a) ftnaddr_t (a)={0,0,0,0,NULL,0}
 
 #include "slists.h"
 
 typedef struct {
-    falist_t *addrs;
-    char *name,*place,*sysop,*phone,*wtime,*flags,*pwd,*mailer,*host,*tty;
-    int options,speed,realspeed,netmail,files,type,hidnum,holded,opt;
-    time_t time,starttime;
+	falist_t *addrs;
+	char *name,*place,*sysop,*phone,*wtime,*flags,*pwd,*mailer,*host,*tty;
+	int options,speed,realspeed,netmail,files,type,hidnum,holded,opt;
+	time_t time,starttime;
 } ninfo_t;
 
 typedef struct _qitem_t {
-    ftnaddr_t	addr;
-    int		try, flv, what, touched, canpoll;
-    off_t		reqs, pkts;
-    off_t		sizes[F_MAX+1];
-    time_t		times[F_MAX+1];
-    time_t		onhold;
-    struct _qitem_t	*next;
+	ftnaddr_t	addr;
+	int		try, flv, what, touched, canpoll;
+	off_t		reqs, pkts;
+	off_t		sizes[F_MAX+1];
+	time_t		times[F_MAX+1];
+	time_t		onhold;
+	struct _qitem_t	*next;
 } qitem_t;
 
 typedef struct _dialine_t {
-    char *phone,*timegaps,*host;
-    int num,flags;
-    struct _dialine_t *next;
+	char *phone,*timegaps,*host;
+	int num,flags;
+	struct _dialine_t *next;
 } dialine_t;
 
 typedef struct _subst {
-    ftnaddr_t addr;
-    dialine_t *hiddens,*current;
-    int nhids;
-    struct _subst *next;
+	ftnaddr_t addr;
+	dialine_t *hiddens,*current;
+	int nhids;
+	struct _subst *next;
 } subst_t;
 
 typedef struct {
-    UINT16 phONode,
-           phDNode,
-           phYear,
-           phMonth,
-           phDay,
-           phHour,
-           phMinute,
-           phSecond,
-           phBaud,
-           phType,
-           phONet,
-           phDNet;
-    UINT8	phPCode,
-            phMajor,
-            phPass[8];
-    UINT16 phQOZone,
-           phQDZone,
-           phAuxNet,
-           phCWValidate;
-    UINT8 phPCodeHi,
-          phPRevMinor;
-    UINT16 phCaps,
-           phOZone,
-           phDZone,
-           phOPoint,
-           phDPoint;
-    UINT16 phLongData[2];
+	UINT16 phONode,
+		phDNode,
+		phYear,
+		phMonth,
+		phDay,
+		phHour,
+		phMinute,
+		phSecond,
+		phBaud,
+		phType,
+		phONet,
+		phDNet;
+	UINT8	phPCode,
+		phMajor,
+		phPass[8];
+	UINT16 phQOZone,
+		phQDZone,
+		phAuxNet,
+		phCWValidate;
+	UINT8 phPCodeHi,
+		phPRevMinor;
+	UINT16 phCaps,
+		phOZone,
+		phDZone,
+		phOPoint,
+		phDPoint;
+	UINT16 phLongData[2];
 } pkthdr_t;
 
 typedef struct {
-    UINT16 pmType;
-    UINT16 pmONode;
-    UINT16 pmDNode;
-    UINT16 pmONet;
-    UINT16 pmDNet;
-    UINT16 pmAttr;
-    UINT16 pmCost;
+	UINT16 pmType;
+	UINT16 pmONode;
+	UINT16 pmDNode;
+	UINT16 pmONet;
+	UINT16 pmDNet;
+	UINT16 pmAttr;
+	UINT16 pmCost;
 } pktmhdr_t;
 
 typedef struct {
-    int flags;
-    char *name;
-    size_t size;
-    time_t time;
+	int flags;
+	char *name;
+	size_t size;
+	time_t time;
 } bp_status_t;
 
 typedef struct {
-    int try,flags;
-    time_t htime,utime;
-    bp_status_t bp;
+	int try,flags;
+	time_t htime,utime;
+	bp_status_t bp;
 } sts_t;
 
 typedef void (*qeach_t)(const char *, const ftnaddr_t *, int, int, int);
@@ -167,6 +178,9 @@ ftnaddr_t	*akamatch(const ftnaddr_t *, falist_t *);
 char	*ftnaddrtoa(const ftnaddr_t *);
 char	*ftnaddrtoda(const ftnaddr_t *);
 char	*ftnaddrtoia(const ftnaddr_t *);
+/* Default DNS suffix for fN.nN.zZ.<root> (binkd root-domain / FTS-5001 IRD). */
+#define FTN_ROOTDOMAIN_DEFAULT	"binkp.net"
+void	ftnaddr_inet_host(char *, size_t, const ftnaddr_t *, const char *);
 char	*strip8(char *);
 int	has_addr(const ftnaddr_t *, falist_t *);
 int	showpkt(const char *);
@@ -186,14 +200,19 @@ int	outbound_init(const char *, const char *, const char *, int);
 void	outbound_done(void);
 int	outbound_rescan(qeach_t, int);
 int	outbound_addr_busy(const ftnaddr_t *);
-int	outbound_locknode(const ftnaddr_t *, int);
-int	outbound_unlocknode(const ftnaddr_t *, int);
+int	outbound_locknode(ftnaddr_t *, int);
+int	outbound_unlocknode(ftnaddr_t *, int);
+/* Refresh busy files this process created. No-op when kill-old-bsy is off. */
+void	outbound_touch_busy(void);
+/* 1 if kill-old-bsy is unset, off, or a valid period. 0 if the value is bad. */
+int	outbound_check_old_bsy(void);
 int	outbound_flavor(char fl);
 int	outbound_attach(const ftnaddr_t *, int, slist_t *);
 int	outbound_request(const ftnaddr_t *, slist_t *);
 int	outbound_poll(const ftnaddr_t *, int);
 int	outbound_setstatus(const ftnaddr_t *fa, sts_t *);
 int	outbound_getstatus(const ftnaddr_t *fa, sts_t *);
+int	outbound_put_bpstatus(const ftnaddr_t *fa, const char *name, size_t size, time_t mtime);
 int	asoflist(flist_t **fl, const ftnaddr_t *, int);
 
 /* queue.c */

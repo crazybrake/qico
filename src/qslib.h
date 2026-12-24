@@ -40,12 +40,39 @@
 #ifndef __QSLIB_H__
 #define __QSLIB_H__
 
-#include "qprintf.h"
-
 extern	char progname[];
+/* Package version from AC_INIT, with no commit id. The qcc screen uses this. */
 extern	char version[];
+/*
+ * version plus, on a -dev build, "-g" and the git abbreviation baked by
+ * ./configure. qico -v, qcc -v, qctl -v, and the name sent to the other
+ * mailer use this. The qcc screen does not.
+ */
+extern	char version_id[];
+/* UTC source stamp from ./configure (git commit date, or make dist fallback). */
 extern	char cvsdate[];
+/*
+ * https URL of the repository this binary was built from, or "".
+ * ./configure reads the checkout's origin (see configure.ac). -h and -v
+ * print it; an empty string means those lines are left out.
+ */
+extern	char source_url[];
 extern	char *osname;
+
+/*
+ * Store uname() fields used to build the global osname, then compose
+ * the original sysname-release (machine) string. Called from getsysinfo()
+ * before the config is read.
+ */
+void	osname_set_uname_fields(const char *sysname, const char *release, const char *machine);
+
+/*
+ * Rebuild osname from the saved uname() fields. Each flag enables one
+ * piece of the original formula; omitted pieces are dropped without
+ * leaving a dangling hyphen or empty parentheses. No-op if uname()
+ * never succeeded.
+ */
+void	osname_compose(int want_sysname, int want_release, int want_machine);
 
 extern	char *hexdigitslower;
 extern	char *hexdigitsupper;
@@ -83,7 +110,15 @@ extern	char *infostrs[];
 
 #define SS(str) ((str)?(str):"")
 
-#define XBLANK( str ) ( *(str) && isspace( (unsigned char) *(str) ))
+/*
+ * ctype(3) and our own 256-slot tables are indexed by unsigned char.
+ * Plain char is signed on x86 and aarch64, so a byte in 128..255 must be
+ * widened before use. Do not pass EOF through this macro: (unsigned char)EOF
+ * is 255, not the end-of-file indicator.
+ */
+#define xuchar(c) ((int)(unsigned char)(c))
+
+#define XBLANK( str ) ( *(str) && isspace( xuchar( *(str) )))
 #define xmalloc(n) _xmalloc((size_t)(n))
 #define xcalloc(n,s) _xcalloc((size_t)(n),(size_t)(s))
 
@@ -104,6 +139,7 @@ void	skip_blanksr(char *);
 
 char	*xstrcpy(char *, const char *, size_t);
 char	*xstrcat(char *, const char *, size_t);
+int	pathfit(char *, size_t, const char *, const char *, const char *);
 
 void	bin2strhex(void *, const void *, size_t);
 int	strhex2bin(void *, const void *);
@@ -114,7 +150,7 @@ char	*wktime_str(const char *);
 #ifndef HAVE_SETPROCTITLE
 
 void	initsetproctitle(int, char **, char **);
-void	setproctitle(const char *, ...) QPRINTF( 1, 2 );
+void	setproctitle(const char *, ...);
 
 #else
 
@@ -124,5 +160,8 @@ void	setproctitle(const char *, ...) QPRINTF( 1, 2 );
 #endif /* !HAVE_SETPROCTITLE */
 
 void	u_vers(const char *);
+/* One-line description, then source_url when configure recorded one,
+ * then a blank line. The top of qico/qcc/qctl -h. */
+void	u_banner(const char *);
 
 #endif

@@ -1,45 +1,35 @@
 dnl Process this file with autoconf to produce a configure script.
-AC_INIT([qico],[0.59.2],[https://github.com/crazybrake/qico/issues])
-AC_PREREQ([2.71])
+AC_INIT([qico],[0.60.6-dev])
+AC_PREREQ(2.53)
 AC_CONFIG_SRCDIR([src/main.c])
-AM_INIT_AUTOMAKE([qico],[0.59.2])
-AM_CONFIG_HEADER([config.h])
+AC_CONFIG_HEADERS([config.h])
+AM_INIT_AUTOMAKE([subdir-objects])
 
 dnl Checks for programs.
 AC_PROG_CC
 AC_PROG_AWK
 AC_PROG_RANLIB
 AC_PROG_INSTALL
-AM_PROG_LEX
+dnl noyywrap is a lex argument only since Autoconf 2.70. The lexer is
+dnl already %option noyywrap, so neither form should pull in libl.
+m4_ifdef([m4_version_prereq],
+	[m4_version_prereq([2.70],
+		[AC_PROG_LEX([noyywrap])],
+		[AM_PROG_LEX])],
+	[AM_PROG_LEX])
 AC_PROG_YACC
 AC_PROG_MAKE_SET
-AC_PROG_GCC_TRADITIONAL
 
 dnl Checks for header files.
-m4_warn([obsolete],
-[The preprocessor macro `STDC_HEADERS' is obsolete.
-  Except in unusual embedded environments, you can safely include all
-  ISO C90 headers unconditionally.])dnl
-# Autoupdate added the next two lines to ensure that your configure
-# script's behavior did not change.  They are probably safe to remove.
-AC_CHECK_INCLUDES_DEFAULT
-AC_PROG_EGREP
-
+dnl AC_HEADER_STDC no longer probes anything. The sources still branch on
+dnl STDC_HEADERS, so publish the modern result explicitly.
+AC_DEFINE([STDC_HEADERS], [1],
+	[Define to 1 on systems with ANSI C headers.])
 AC_HEADER_DIRENT
-m4_warn([obsolete],
-[Update your code to rely only on HAVE_SYS_TIME_H,
-then remove this warning and the obsolete code below it.
-All current systems provide time.h; it need not be checked for.
-Not all systems provide sys/time.h, but those that do, all allow
-you to include it and time.h simultaneously.])dnl
-AC_CHECK_HEADERS_ONCE([sys/time.h])
-# Obsolete code to be removed.
-if test $ac_cv_header_sys_time_h = yes; then
-  AC_DEFINE([TIME_WITH_SYS_TIME],[1],[Define to 1 if you can safely include both <sys/time.h>
-	     and <time.h>.  This macro is obsolete.])
-fi
-# End of obsolete code.
-
+dnl Both <sys/time.h> and <time.h> can be included together on Linux and BSD.
+dnl The sources still test TIME_WITH_SYS_TIME.
+AC_DEFINE([TIME_WITH_SYS_TIME], [1],
+	[Define to 1 if sys/time.h and time.h can both be included.])
 AC_HEADER_SYS_WAIT
 AC_HEADER_TIOCGWINSZ
 AC_CHECK_HEADERS([arpa/inet.h errno.h fcntl.h libgen.h libutil.h locale.h malloc.h])
@@ -47,6 +37,10 @@ AC_CHECK_HEADERS([netdb.h netinet/in.h sgtty.h stddef.h stdlib.h])
 AC_CHECK_HEADERS([string.h sys/fs/s5param.h sys/ioctl.h sys/param.h])
 AC_CHECK_HEADERS([sys/socket.h sys/statfs.h sys/statvfs.h sys/time.h])
 AC_CHECK_HEADERS([sys/vfs.h syslog.h termio.h termios.h unistd.h utime.h])
+dnl BSD / glibc ship default c_cc values (CQUIT, CKILL, CEOF, ...) in
+dnl <sys/ttydefaults.h>. musl does not. Detect the header; tty.c supplies
+dnl POSIX CTRL() fallbacks when the macros are missing. No OS-name ifdefs.
+AC_CHECK_HEADERS([sys/ttydefaults.h])
 
 
 dnl Checks for library functions.
@@ -88,43 +82,32 @@ AC_C_CONST
 AC_TYPE_OFF_T
 AC_TYPE_PID_T
 AC_TYPE_SIZE_T
-m4_warn([obsolete],
-[your code may safely assume C89 semantics that RETSIGTYPE is void.
-Remove this warning and the `AC_CACHE_CHECK' when you adjust the code.])dnl
-AC_CACHE_CHECK([return type of signal handlers],[ac_cv_type_signal],[AC_COMPILE_IFELSE(
-[AC_LANG_PROGRAM([#include <sys/types.h>
-#include <signal.h>
-],
-		 [return *(signal (0, 0)) (0) == 1;])],
-		   [ac_cv_type_signal=int],
-		   [ac_cv_type_signal=void])])
-AC_DEFINE_UNQUOTED([RETSIGTYPE],[$ac_cv_type_signal],[Define as the return type of signal handlers
-		    (`int' or `void').])
-
-m4_warn([obsolete],
-[Update your code to rely only on HAVE_SYS_TIME_H,
-then remove this warning and the obsolete code below it.
-All current systems provide time.h; it need not be checked for.
-Not all systems provide sys/time.h, but those that do, all allow
-you to include it and time.h simultaneously.])dnl
-AC_CHECK_HEADERS_ONCE([sys/time.h])
-# Obsolete code to be removed.
-if test $ac_cv_header_sys_time_h = yes; then
-  AC_DEFINE([TIME_WITH_SYS_TIME],[1],[Define to 1 if you can safely include both <sys/time.h>
-	     and <time.h>.  This macro is obsolete.])
-fi
-# End of obsolete code.
-
+dnl Signal handlers return void on Linux and BSD. The sources still use RETSIGTYPE.
+AC_DEFINE([RETSIGTYPE], [void],
+	[Return type of signal handlers.])
 AC_STRUCT_TM
 AC_CHECK_SIZEOF([char],[1])
 AC_CHECK_SIZEOF([short],[2])
 AC_CHECK_SIZEOF([int],[4])
 AC_CHECK_SIZEOF([long],[4])
+dnl socklen_t is a POSIX socket type; it is declared in <sys/socket.h>
+dnl (and historically sometimes only there, as on musl). Default
+dnl AC_CHECK_TYPE includes do not pull that header, so the test reports
+dnl "no" even when the type exists. The fallback #define socklen_t then
+dnl expands inside the real typedef and GCC reports "duplicate 'unsigned'".
+dnl Include the socket headers in the feature test; do not special-case OS names.
 AC_CHECK_TYPE([socklen_t],
-	,
-	AC_DEFINE(socklen_t,[unsigned int],[Define to `unsigned int' if <sys/socket.h> does not define it]),
-	[#include <sys/types.h>
-#include <sys/socket.h>])
+	[],
+	[AC_DEFINE([socklen_t],[unsigned int],
+		[Define to `unsigned int' if <sys/socket.h> does not define it.])],
+	[
+#ifdef HAVE_SYS_TYPES_H
+# include <sys/types.h>
+#endif
+#ifdef HAVE_SYS_SOCKET_H
+# include <sys/socket.h>
+#endif
+	])
 
 
 AC_CHECK_MEMBER([struct statfs.f_bavail],[AC_DEFINE(STATFS_HAVE_F_BAVAIL,1,[Define to 1 if 'struct statfs' has 'f_bavail' field])],,[#include <sys/statfs.h>])
@@ -191,7 +174,7 @@ AC_CHECK_LIB(md,[MD5Init])
 
 dnl Signal handling
 AC_MSG_CHECKING(for reliable signals)
-AC_RUN_IFELSE([AC_LANG_SOURCE([[
+AC_RUN_IFELSE([AC_LANG_SOURCE([
 #include <sys/types.h>
 #include <signal.h>
 
@@ -221,14 +204,17 @@ main()
 		exit( 1 );
 	exit( 0 );
 }
-]])],[AC_MSG_RESULT(yes)],[AC_DEFINE(SYS5SIGNALS,1,Non-reliable signals) AC_MSG_RESULT(no)],[AC_DEFINE(SYS5SIGNALS,1,Non-reliable signals) AC_MSG_RESULT(cross-compiling. No assumptions made)
-])
+])],
+[AC_MSG_RESULT(yes)],
+[AC_DEFINE(SYS5SIGNALS,1,[Non-reliable signals]) AC_MSG_RESULT(no)],
+[AC_DEFINE(SYS5SIGNALS,1,[Non-reliable signals]) AC_MSG_RESULT(cross-compiling. No assumptions made)])
 
 
 AC_MSG_CHECKING([whether to enable maintainer-specific portions of Makefiles])
 dnl maintainer-mode is disabled by default
 AC_ARG_ENABLE(maintainer-mode,
-	AS_HELP_STRING([--enable-maintainer-mode],[enable make rules and dependencies not useful (and sometimes confusing) to the casual installer]),
+	AS_HELP_STRING([--enable-maintainer-mode],
+		[enable make rules and dependencies not useful (and sometimes confusing) to the casual installer]),
 	USE_MAINTAINER_MODE=$enableval,
 	USE_MAINTAINER_MODE=no)
 AC_MSG_RESULT([$USE_MAINTAINER_MODE])
@@ -329,7 +315,8 @@ AC_CHECK_HEADER([sys/syslog.h],
 dnl Checking for config path
 AC_MSG_CHECKING([for config path])
 AC_ARG_WITH([config],
-	AS_HELP_STRING([--with-config=config],[specifies config filename (default is ${sysconfdir}/qico.conf)]),
+	AS_HELP_STRING([--with-config=config],
+		[specifies config filename (default is ${sysconfdir}/qico.conf)]),
 	with_config=$withval,
 	with_config=NONE)
 
@@ -431,7 +418,11 @@ if test "${enable_qcc}x" != "nox"; then
 	CURSES=ncurses],[AC_CHECK_LIB(curses,main,[AC_DEFINE(HAVE_LIBCURSES,1,[Define to 1 if system have curses])
 	CURSES=curses])])
 	AC_CHECK_HEADERS([ncurses.h curses.h])
-	AC_CHECK_HEADERS([$CURSES.h],,CURSES=)
+	if test "$CURSES" = ncurses; then
+		AC_CHECK_HEADERS([ncurses.h], [], [CURSES=])
+	elif test "$CURSES" = curses; then
+		AC_CHECK_HEADERS([curses.h], [], [CURSES=])
+	fi
 	if test $CURSES; then
 		AC_CHECK_LIB($CURSES,mvvline,[AC_DEFINE(CURS_HAVE_MVVLINE,1,[Define to 1 if system (n)curses have mvvline()])])
 		AC_CHECK_LIB($CURSES,resizeterm,[AC_DEFINE(CURS_HAVE_RESIZETERM,1,[Define to 1 if system (n)curses have wresize()])])
@@ -476,7 +467,7 @@ AC_ARG_ENABLE(notify,
 	enable_notify=yes)
 
 if test "${enable_notify}x" != "nox"; then
-	AC_RUN_IFELSE([AC_LANG_SOURCE([[
+	AC_RUN_IFELSE([AC_LANG_SOURCE([
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <unistd.h>
@@ -522,7 +513,10 @@ bad:
 	close( fd );
 	rmdir("ac_xtst");
 	return rc;
-}]])],[AC_MSG_RESULT(yes) AC_DEFINE(HAVE_DNOTIFY,1,Allow use DNOTIFY for ASO auto-recan)],[AC_MSG_RESULT(no)],[AC_MSG_RESULT(no)])
+}])],
+[AC_MSG_RESULT(yes) AC_DEFINE(HAVE_DNOTIFY,1,[Allow use DNOTIFY for ASO auto-recan])],
+[AC_MSG_RESULT(no)],
+[AC_MSG_RESULT(no)])
 
 else
 
@@ -542,6 +536,21 @@ if test "x$enable_hydra8k" = "xyes"; then
 	AC_DEFINE(HYDRA8K16K,1,[Allow Hydra-4K, Hydra-8K and Hydra-16K protocols])
 fi
 AC_MSG_RESULT($enable_hydra8k)
+
+
+dnl qcc session history. On unless --disable-qcc-binlog, which
+dnl leaves the frame reader and the l/L keys out of qcc. The mailer
+dnl always writes the binlog the same way; this switch does not touch it.
+AC_MSG_CHECKING([for qcc binary-log history])
+AC_ARG_ENABLE([qcc-binlog],
+	AS_HELP_STRING([--disable-qcc-binlog],[do not read today's binlog sessions in qcc]),
+	enable_qcc_binlog=$enableval,
+	enable_qcc_binlog=yes)
+if test "x$enable_qcc_binlog" = "xyes"; then
+	AC_DEFINE(WITH_QCC_BINLOG,1,[qcc reads the T-Hist binary session log])
+fi
+AC_MSG_RESULT($enable_qcc_binlog)
+AM_CONDITIONAL([QCC_BINLOG],[test "x$enable_qcc_binlog" = "xyes"])
 
 
 dnl Check for Binkp protocol support
@@ -597,16 +606,45 @@ if test "${enable_perl}x" != "nox"; then
 		    OLD_CFLAGS=$CFLAGS
 		    LIBS="$LIBS $PERLLDFLAGS"
 		    CFLAGS="$CFLAGS $PERLCFLAGS"
-		    AC_RUN_IFELSE([AC_LANG_SOURCE([[
+		    AC_RUN_IFELSE([AC_LANG_SOURCE([
 #include <EXTERN.h>
 #include <perl.h>
 #include <XSUB.h>
 int main(int argc, char** argv, char** env) {
 return perl_alloc() ? 0 : 1;
-}]])],[AC_DEFINE(WITH_PERL,1,Support for perl hooks)
+}])],
+		    [
+		    AC_DEFINE(WITH_PERL,1,[Support for perl hooks])
 		    PERL_O='perl.$(OBJEXT)'
-		    AC_MSG_RESULT(yes)],[AC_MSG_RESULT(no)],[AC_MSG_RESULT(no)])
-		    CFLAGS=$OLD_CFLAGS; LIBS=$OLD_LIBS
+		    AC_MSG_RESULT(yes)
+		    dnl perl_parse() takes an XSINIT_t callback. Historic Perl
+		    dnl typed that as void (*)(void); current libperl with
+		    dnl PERL_IMPLICIT_CONTEXT types it as void (*)(pTHX)
+		    dnl (a PerlInterpreter *). GCC 14+ treats a mismatch as
+		    dnl an error (-Wincompatible-pointer-types). Probe the
+		    dnl real callback type while PERLCFLAGS are still in
+		    dnl CFLAGS. Do not key off OS names or Perl version
+		    dnl numbers.
+		    AC_MSG_CHECKING([whether perl XSINIT_t takes a Perl interpreter])
+		    AC_COMPILE_IFELSE([AC_LANG_PROGRAM([
+#include <EXTERN.h>
+#include <perl.h>
+#include <XSUB.h>
+static void xs_init_pthx(pTHX)
+{
+	(void)aTHX;
+}
+], [
+XSINIT_t cb = xs_init_pthx;
+(void)cb;
+])],
+			[AC_DEFINE(HAVE_PERL_XSINIT_PTHX,1,
+				[Define to 1 if perl_parse XSINIT_t takes pTHX])
+			 AC_MSG_RESULT(yes)],
+			[AC_MSG_RESULT(no)])
+		    ],[AC_MSG_RESULT(no)],[AC_MSG_RESULT(no)])
+		    CFLAGS=$OLD_CFLAGS
+		    LIBS=$OLD_LIBS
 		    ;;
 	esac
 else
@@ -628,7 +666,7 @@ CONFIG=$with_config
 dnl Check for __attribute__((__packed__))
 AC_CACHE_CHECK([for __attribute__((__packed__))],
 ac_cv_attr_packed,
-[AC_RUN_IFELSE([AC_LANG_SOURCE([[
+[AC_RUN_IFELSE([AC_LANG_SOURCE([
 typedef struct {
 	short	a;
 	int	b;
@@ -638,7 +676,10 @@ int main(int argc, char **argv)
 {
 	return (sizeof( tst_t ) != (sizeof( short ) + sizeof( int )));
 }
-]])],[ac_cv_attr_packed=yes],[ac_cv_attr_packed=no],[ac_cv_attr_packed=no])]
+])],
+[ac_cv_attr_packed=yes],
+[ac_cv_attr_packed=no],
+[ac_cv_attr_packed=no])]
 )
 
 if test "x$ac_cv_attr_packed" = "xyes"; then
@@ -663,11 +704,216 @@ AC_SUBST(PERLCFLAGS)
 AC_SUBST(PERLLDFLAGS)
 AC_SUBST(PERL_O)
 
+dnl Source ident for qico -v and the EMSI banner (the "[date]" in
+dnl "qico vX.Y [YYYY-MM-DD HH:MM]"). This is the git commit time, not
+dnl the compiler's __DATE__: two builds of the same tree must print the
+dnl same string. UTC so Windows and a Pi do not disagree about the clock.
+dnl
+dnl Order: git metadata when $srcdir is a checkout; else src/source-date
+dnl (written into "make dist" tarballs); else "unknown" (GitHub zip, etc.).
+AC_MSG_CHECKING([source date stamp])
+QICO_SOURCE_DATE=unknown
+if test -d "$srcdir/.git" || test -f "$srcdir/.git"; then
+	if (cd "$srcdir" && git rev-parse --is-inside-work-tree) >/dev/null 2>&1; then
+		_qico_date=`cd "$srcdir" && TZ=UTC git log -1 --format=%cd --date=format-local:'%Y-%m-%d %H:%M' 2>/dev/null`
+		if test -n "$_qico_date"; then
+			QICO_SOURCE_DATE="$_qico_date"
+		fi
+		unset _qico_date
+	fi
+fi
+if test "$QICO_SOURCE_DATE" = unknown && test -f "$srcdir/src/source-date"; then
+	QICO_SOURCE_DATE=`tr -d '\r\n' < "$srcdir/src/source-date"`
+	if test -z "$QICO_SOURCE_DATE"; then
+		QICO_SOURCE_DATE=unknown
+	fi
+fi
+dnl Quotes or backslashes would break the C string in config.h.
+case "$QICO_SOURCE_DATE" in
+	*[\"\\]*) QICO_SOURCE_DATE=unknown ;;
+esac
+AC_MSG_RESULT([$QICO_SOURCE_DATE])
+AC_DEFINE_UNQUOTED([QICO_SOURCE_DATE], ["$QICO_SOURCE_DATE"],
+	[UTC git-commit (or dist) stamp printed by qico -v and in EMSI banners])
+AC_SUBST([QICO_SOURCE_DATE])
+
+dnl Commit abbreviation for a -dev build. Seven hex digits is the length
+dnl git uses for a small repository. --short=7 still prints more when
+dnl those seven are not unique, and that longer prefix is kept.
+dnl Appended only when PACKAGE_VERSION ends in -dev, as -g<id>, so the
+dnl session ident and -v read 0.60.4-dev-g0123456. A release version is
+dnl unchanged. qcc's screen prints PACKAGE_VERSION and does not use this.
+dnl Same sources as the date: git when this is a checkout, else
+dnl src/source-commit from "make dist", else no suffix.
+AC_MSG_CHECKING([source commit])
+QICO_GIT_ABBREV=
+if test -d "$srcdir/.git" || test -f "$srcdir/.git"; then
+	if (cd "$srcdir" && git rev-parse --is-inside-work-tree) >/dev/null 2>&1; then
+		QICO_GIT_ABBREV=`cd "$srcdir" && git rev-parse --short=7 HEAD 2>/dev/null`
+	fi
+fi
+if test -z "$QICO_GIT_ABBREV" && test -f "$srcdir/src/source-commit"; then
+	QICO_GIT_ABBREV=`tr -d '\r\n' < "$srcdir/src/source-commit"`
+fi
+dnl Anything other than hex would be unsafe in the C string, and fewer
+dnl than seven digits is not the abbreviation this build records.
+dnl Brackets are doubled: m4 would otherwise treat them as quotes.
+dnl First arm drops a value that is not pure hex. Second keeps seven
+dnl or more hex digits. Anything shorter is dropped by the last arm.
+case "$QICO_GIT_ABBREV" in
+	*[[!0-9a-f]]*)
+		QICO_GIT_ABBREV=
+		;;
+	[[0-9a-f]][[0-9a-f]][[0-9a-f]][[0-9a-f]][[0-9a-f]][[0-9a-f]][[0-9a-f]]*)
+		;;
+	*)
+		QICO_GIT_ABBREV=
+		;;
+esac
+QICO_VERSION_ID=$PACKAGE_VERSION
+case "$PACKAGE_VERSION" in
+	*-dev)
+		if test -n "$QICO_GIT_ABBREV"; then
+			QICO_VERSION_ID="${PACKAGE_VERSION}-g${QICO_GIT_ABBREV}"
+		fi
+		;;
+esac
+case "$QICO_VERSION_ID" in
+	*[[\"\\]]*) QICO_VERSION_ID=$PACKAGE_VERSION ;;
+esac
+AC_MSG_RESULT([$QICO_VERSION_ID])
+AC_DEFINE_UNQUOTED([QICO_VERSION_ID], ["$QICO_VERSION_ID"],
+	[Package version, with -g and the git abbreviation on a -dev build])
+AC_SUBST([QICO_GIT_ABBREV])
+
+dnl Repository URL for qico/qcc/qctl -h and -v. Taken from this checkout's
+dnl origin, or from the first remote when origin is unset, so a fork prints
+dnl its own address rather than upstream's. git@host:path and ssh/git/https
+dnl forms become https://host/path, with a trailing .git and any userinfo
+dnl removed. A token in an https URL must not be compiled into the binary.
+dnl A GitHub zip, or a tree with no remote, leaves this empty and the
+dnl programs then omit the line. "make dist" stores the result in
+dnl src/source-url for a later configure that has no .git.
+AC_MSG_CHECKING([source repository URL])
+QICO_SOURCE_URL=
+_qico_raw=
+if test -d "$srcdir/.git" || test -f "$srcdir/.git"; then
+	if (cd "$srcdir" && git rev-parse --is-inside-work-tree) >/dev/null 2>&1; then
+		_qico_raw=`cd "$srcdir" && git config --get remote.origin.url 2>/dev/null`
+		if test -z "$_qico_raw"; then
+			_qico_remote=`cd "$srcdir" && git remote 2>/dev/null | sed -n 1p`
+			if test -n "$_qico_remote"; then
+				_qico_raw=`cd "$srcdir" && git config --get "remote.${_qico_remote}.url" 2>/dev/null`
+			fi
+			unset _qico_remote
+		fi
+	fi
+fi
+if test -z "$_qico_raw" && test -f "$srcdir/src/source-url"; then
+	_qico_raw=`tr -d '\r\n' < "$srcdir/src/source-url"`
+fi
+dnl A Windows checkout can leave a CR on git config output. Drop it before
+dnl the shape checks, which treat CR as "not a URL".
+_qico_raw=`printf '%s' "$_qico_raw" | tr -d '\r\n'`
+dnl Trailing slashes first, then a trailing .git, then slashes again.
+dnl *.git does not match a URL that still ends in /.
+while :; do
+	case "$_qico_raw" in
+		*/) _qico_raw=`expr "$_qico_raw" : '\(.*\)/'` || _qico_raw= ;;
+		*) break ;;
+	esac
+done
+case "$_qico_raw" in
+	*.git) _qico_raw=`expr "$_qico_raw" : '\(.*\)\.git'` || _qico_raw= ;;
+esac
+while :; do
+	case "$_qico_raw" in
+		*/) _qico_raw=`expr "$_qico_raw" : '\(.*\)/'` || _qico_raw= ;;
+		*) break ;;
+	esac
+done
+_qico_host=
+_qico_path=
+case "$_qico_raw" in
+	git@*:*)
+		_qico_host=`expr "$_qico_raw" : 'git@\([[^:]]*\):'` || _qico_host=
+		_qico_path=`expr "$_qico_raw" : 'git@[[^:]]*:\(.*\)'` || _qico_path=
+		;;
+	*://*)
+		_qico_rest=`expr "$_qico_raw" : '.*://\(.*\)'` || _qico_rest=
+		case "$_qico_rest" in
+			*@*) _qico_rest=`expr "$_qico_rest" : '.*@\(.*\)'` || _qico_rest= ;;
+		esac
+		_qico_host=`expr "$_qico_rest" : '\([[^/]]*\)'` || _qico_host=
+		_qico_path=`expr "$_qico_rest" : '[[^/]]*/\(.*\)'` || _qico_path=
+		case "$_qico_host" in
+			*:*) _qico_host=`expr "$_qico_host" : '\([[^:]]*\)'` || _qico_host= ;;
+		esac
+		;;
+esac
+dnl Host is a DNS name. Path is the rest of a repository URL. Anything
+dnl else, including a quote or a backslash, would break the C string in
+dnl config.h, so the URL is dropped and -h/-v stay without a link.
+case "$_qico_host" in
+	""|*[[!A-Za-z0-9.-]]*|.*|*.|*-) ;;
+	*)
+		case "$_qico_path" in
+			""|*[[!A-Za-z0-9._~+/-]]*) ;;
+			*) QICO_SOURCE_URL="https://${_qico_host}/${_qico_path}" ;;
+		esac
+		;;
+esac
+unset _qico_raw _qico_host _qico_path _qico_rest
+AC_MSG_RESULT([${QICO_SOURCE_URL:-none}])
+AC_DEFINE_UNQUOTED([QICO_SOURCE_URL], ["$QICO_SOURCE_URL"],
+	[https URL of the checkout this build was made from, or empty])
+AC_SUBST([QICO_SOURCE_URL])
+
 
 dnl add warn flags in maintainer mode
-CFLAGS="$CFLAGS -Wall"
+dnl -fcommon: required for GCC 10+ / Debian 12+ where -fno-common is the
+dnl default; without it the legacy qico sources fail to link with multiple
+dnl definition errors for common globals.
+CFLAGS="$CFLAGS -Wall -fcommon"
 if test "x$USE_MAINTAINER_MODE" = "xyes"; then
     CFLAGS="$CFLAGS -pedantic -Wcast-qual -Wcast-align -Wwrite-strings -Wconversion -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wredundant-decls"
+fi
+
+dnl If libperl's ExtUtils::Embed ccopts/ldopts ask for PIE, compile the
+dnl whole program as PIE. perl.o already gets PERLCFLAGS (which may
+dnl enable PIE only via a compiler spec file, without spelling -fPIE
+dnl on the command line). The rest of qico does not, and a PIE-only
+dnl link then fails with R_X86_64_32 against .rodata. Inspect the
+dnl embed flags themselves. A tiny compile+link probe is not enough:
+dnl GCC may emit RIP-relative relocs for small tests while larger
+dnl qico translation units still emit absolute 32-bit relocs.
+dnl Do not key off OS names.
+if test "x$PERL_O" != x; then
+	AC_MSG_CHECKING([whether perl embed flags require -fPIE])
+	qico_perl_need_pie=no
+	for qico_perl_flag in $PERLCFLAGS $PERLLDFLAGS; do
+		case $qico_perl_flag in
+			-fPIE|-fpie|-pie)
+				qico_perl_need_pie=yes
+				;;
+			-specs=*)
+				case $qico_perl_flag in
+					*hardened-cc1*|*hardened-ld*)
+						qico_perl_need_pie=yes
+						;;
+				esac
+				;;
+		esac
+	done
+	if test "x$qico_perl_need_pie" = xyes; then
+		case " $CFLAGS " in
+			*" -fPIE "*|*" -fpie "*) ;;
+			*) CFLAGS="$CFLAGS -fPIE" ;;
+		esac
+		AC_MSG_RESULT(yes)
+	else
+		AC_MSG_RESULT(no)
+	fi
 fi
 
 
